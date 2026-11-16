@@ -1,0 +1,4 @@
+# LF everywhere, even on a Windows checkout: gradlew and *.sh do not run with CRLF
+* text=auto eol=lf
+*.bat -text
+*.jar binary

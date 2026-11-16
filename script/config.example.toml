@@ -1,0 +1,56 @@
+# /etc/subsplit/config.toml  (mode 600, owner subsplit: it holds the subscription URLs)
+
+xray      = "/usr/local/bin/xray"
+state_dir = "/var/lib/subsplit"                      # subscription cache, status.json
+# The directory nginx serves. Its last component is a secret token
+# (openssl rand -hex 16): the subscriptions are reachable through it and nothing else.
+out_dir   = "/var/www/subsplit/CHANGE_ME_TOKEN"
+
+# Profile name template for the output subscriptions.
+# Fields: {flag} {cc} (exit country for sites), {split} (" ⇄RU" when the IP-check services
+# see another country), {checker}, {name} (original name), {source}, {ms}
+name_template = "{flag} {cc}{split} | {name} | {source}"
+
+home_country     = "RU"   # "ru" = exit here; "world" = everything else
+# Up to three separate lists by exit country; the file is named after the code: ge.txt, kz.txt, …
+subset_countries = ["GE"]
+
+# Do not check or publish servers of these protocols: vless, trojan, vmess, ss, hysteria2
+exclude_protocols = []          # for example ["ss"]
+
+keep_previous_if_empty = true   # a group came out empty: keep yesterday's file
+base_port     = 20000           # local ports 20000+N for the check (127.0.0.1 only)
+workers       = 16              # parallel checks
+probe_timeout = 10              # seconds per request to a geo service
+fetch_timeout = 30
+
+# Exit country: Cloudflare trace on ordinary sites (tried in order until one answers)
+exit_urls = ["https://www.cloudflare.com/cdn-cgi/trace", "https://chatgpt.com/cdn-cgi/trace"]
+# Second measurement: what the IP-check services see. A different country means the server
+# uses split routing (checkers and Russian sites through Russia, the rest abroad).
+geo_urls = ["https://ipinfo.io/json", "https://api.ip.sb/geoip", "https://ipwho.is/"]
+
+# List of Russian networks for the bridge group (entry in Russia). Default: Loyalsoldier geoip ru.
+# entry_cidr_url = "https://raw.githubusercontent.com/Loyalsoldier/geoip/release/text/ru.txt"
+
+# File names of the fixed lists (country lists are always <code>.txt)
+[outputs]
+ru     = "ru.txt"
+world  = "world.txt"
+bridge = "bridge.txt"
+
+# ---- sources. user_agent decides what the provider's panel returns.
+[[sources]]
+name = "provider1"
+url  = "https://PASTE_THE_URL"
+user_agent = "Streisand"          # if the provider returns stubs to v2rayNG/Happ
+
+[[sources]]
+name = "provider2"
+url  = "https://PASTE_THE_URL"
+user_agent = "v2rayNG/1.10.30"
+
+# A subscription from a file (base64 / links / JSON) instead of downloading from url:
+# [[sources]]
+# name = "mine"
+# file = "/etc/subsplit/my-servers.txt"

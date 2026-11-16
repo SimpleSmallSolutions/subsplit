@@ -1,0 +1,28 @@
+[Unit]
+Description=subsplit: sorts subscription servers by entry and exit country
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=subsplit
+Group=subsplit
+ExecStart=/usr/bin/python3 /opt/subsplit/subsplit.py -c /etc/subsplit/config.toml
+TimeoutStartSec=30min
+StateDirectory=subsplit
+StateDirectoryMode=0700
+UMask=0022
+
+# Sandboxing
+ReadWritePaths=/var/www/subsplit
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX

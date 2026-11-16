@@ -1,0 +1,221 @@
+[
+  {
+    "domain": [
+      "geosite:malware",
+      "geosite:phishing",
+      "geosite:cryptominers"
+    ],
+    "enabled": true,
+    "id": "276f8adc-905c-4396-b644-2a02a58a959c",
+    "locked": false,
+    "outboundTag": "block",
+    "remarks": "malware domains"
+  },
+  {
+    "ip": [
+      "geoip:malware",
+      "geoip:phishing"
+    ],
+    "enabled": true,
+    "id": "8e3da71d-9519-4036-a9a9-8f71a4562071",
+    "locked": false,
+    "outboundTag": "block",
+    "remarks": "malware IP"
+  },
+  {
+    "domain": [
+      "geosite:category-ads-all"
+    ],
+    "enabled": true,
+    "id": "c63ab21a-c2db-429d-9e2a-679dae827c0a",
+    "locked": false,
+    "outboundTag": "block",
+    "remarks": "ad block"
+  },
+  {
+    "enabled": true,
+    "id": "ec292a63-d887-4b95-9ad4-d6cebe02538b",
+    "locked": false,
+    "outboundTag": "ge",
+    "process": [
+      "com.example.wallet",
+      "com.example.browser",
+      "org.example.app"
+    ],
+    "remarks": "ge"
+  },
+  {
+    "domain": [
+      "geosite:category-ai-!cn",
+      "geosite:category-ai-cn",
+      "geosite:category-cryptocurrency",
+      "domain:ai.example.com",
+      "domain:exchange.example.com"
+    ],
+    "enabled": true,
+    "id": "af8395cd-659d-411e-85c0-2057205d8068",
+    "locked": false,
+    "outboundTag": "ge",
+    "remarks": "AI + crypto -> ge"
+  },
+  {
+    "enabled": true,
+    "id": "abf553e9-ec7c-44a5-9298-64deb6840d0f",
+    "ip": [
+      "192.168.50.0/24"
+    ],
+    "locked": false,
+    "outboundTag": "ru",
+    "remarks": "to lan"
+  },
+  {
+    "enabled": true,
+    "id": "6d9df017-ffb4-4912-8be1-695d8c89d62e",
+    "locked": false,
+    "outboundTag": "direct",
+    "protocol": [
+      "bittorrent"
+    ],
+    "remarks": "Bypass bittorrent"
+  },
+  {
+    "enabled": true,
+    "id": "9663507a-ae08-45fb-87c9-72977919f65e",
+    "locked": false,
+    "network": "udp",
+    "outboundTag": "block",
+    "port": "443",
+    "remarks": "Block udp443"
+  },
+  {
+    "enabled": true,
+    "id": "04631b36-6549-4066-a315-efa9fd397747",
+    "ip": [
+      "geoip:private"
+    ],
+    "locked": false,
+    "outboundTag": "direct",
+    "remarks": "Direct LAN IP"
+  },
+  {
+    "domain": [
+      "geosite:private"
+    ],
+    "enabled": true,
+    "id": "21c40090-588c-4271-b3ca-cd974922c766",
+    "locked": false,
+    "outboundTag": "direct",
+    "remarks": "Direct LAN domains"
+  },
+  {
+    "domain": [
+      "domain:whoer.net"
+    ],
+    "enabled": true,
+    "id": "f8f927e7-3faf-4910-b869-46b36bc7b1b3",
+    "locked": false,
+    "outboundTag": "proxy",
+    "remarks": "whoer via proxy"
+  },
+  {
+    "domain": [
+      "domain:2ip.ru",
+      "domain:2ip.ua",
+      "domain:2ip.me",
+      "domain:2ip.com.ua",
+      "domain:ipify.org",
+      "domain:ifconfig.me",
+      "domain:ip.sb",
+      "domain:ipapi.is",
+      "domain:iplocate.io",
+      "domain:checkip.amazonaws.com"
+    ],
+    "enabled": true,
+    "id": "8955ea83-5f13-4545-9a51-7fec0d33f6c3",
+    "locked": false,
+    "outboundTag": "direct",
+    "remarks": "IP checkers direct"
+  },
+  {
+    "domain": [
+      "geosite:category-ru",
+      "domain:1cfresh.com",
+      "domain:1internet.tv",
+      "domain:2gis.ua",
+      "domain:4meeting.me",
+      "domain:alfa-bank.com",
+      "domain:alfa-finance.com",
+      "domain:alfa-fx.com",
+      "domain:alfa-pc.com",
+      "domain:alfa-usa.com",
+      "domain:alfabank.com",
+      "domain:alfafinance.biz",
+      "domain:alfafuture.com",
+      "domain:alfafx.com",
+      "domain:alfaprivate.com",
+      "domain:alformacap.com",
+      "domain:alformacapital.com",
+      "domain:anytimeru.com",
+      "domain:apeople.site",
+      "domain:beta-bank.com",
+      "domain:bronevik.com",
+      "domain:cdek-express.com",
+      "domain:cdek.by",
+      "domain:cdek.com",
+      "domain:cdek.delivery",
+      "domain:cdek.global",
+      "domain:cdek.kz",
+      "domain:cdek.market",
+      "domain:cdek.online",
+      "domain:cdek.travel",
+      "domain:edadeal.io",
+      "domain:gazprombank.tech",
+      "domain:investalfabank.com",
+      "domain:licard.com",
+      "domain:lmru.tech",
+      "domain:max.me",
+      "domain:mir24.tv",
+      "domain:pobeda.aero",
+      "domain:ren.tv",
+      "domain:rsscenter.cloud",
+      "domain:russiacalling.com",
+      "domain:svoy.academy",
+      "domain:tt.me",
+      "domain:tvoyhod.online",
+      "domain:vitrina.tv",
+      "domain:vkapps.com",
+      "domain:vmeste-rf.tv",
+      "domain:vtb-russia.com",
+      "domain:vtb.digital",
+      "domain:vtb.promo",
+      "domain:vtb24.com",
+      "domain:vtbcareer.com",
+      "domain:vtbkep.site",
+      "domain:vtbpartners.com",
+      "domain:vtbrussia.com",
+      "domain:webvisor.com",
+      "domain:webvisor.net",
+      "domain:webvisor.org",
+      "domain:yads.tech",
+      "domain:yandexmetrica.com",
+      "domain:zentotem.net"
+    ],
+    "enabled": true,
+    "id": "dfd1d1e0-115f-402d-830e-7c9291ea72cd",
+    "locked": false,
+    "outboundTag": "direct",
+    "remarks": "Bypass Russia domains"
+  },
+  {
+    "enabled": true,
+    "id": "e9a58974-e0bf-4c5e-baa3-bb03024fb4ce",
+    "ip": [
+      "geoip:ru",
+      "95.163.0.0/16",
+      "146.185.208.0/22"
+    ],
+    "locked": false,
+    "outboundTag": "direct",
+    "remarks": "Bypass Russia IP"
+  }
+]

@@ -1,0 +1,122 @@
+{
+ "log": {
+  "loglevel": "none"
+ },
+ "inbounds": [
+  {
+   "tag": "in127_0_0_2",
+   "listen": "127.0.0.2",
+   "port": 41000,
+   "protocol": "vless",
+   "settings": {
+    "clients": [
+     {
+      "id": "11111111-2222-3333-4444-555555555555"
+     }
+    ],
+    "decryption": "none"
+   }
+  },
+  {
+   "tag": "in127_0_0_3",
+   "listen": "127.0.0.3",
+   "port": 41000,
+   "protocol": "vless",
+   "settings": {
+    "clients": [
+     {
+      "id": "11111111-2222-3333-4444-555555555555"
+     }
+    ],
+    "decryption": "none"
+   }
+  },
+  {
+   "tag": "in127_0_0_4",
+   "listen": "127.0.0.4",
+   "port": 41000,
+   "protocol": "vless",
+   "settings": {
+    "clients": [
+     {
+      "id": "11111111-2222-3333-4444-555555555555"
+     }
+    ],
+    "decryption": "none"
+   }
+  }
+ ],
+ "outbounds": [
+  {
+   "tag": "ge",
+   "protocol": "freedom",
+   "settings": {
+    "redirect": "127.0.0.1:8101",
+    "finalRules": [
+     {
+      "action": "allow"
+     }
+    ]
+   }
+  },
+  {
+   "tag": "de",
+   "protocol": "freedom",
+   "settings": {
+    "redirect": "127.0.0.1:8102",
+    "finalRules": [
+     {
+      "action": "allow"
+     }
+    ]
+   }
+  },
+  {
+   "tag": "ru",
+   "protocol": "freedom",
+   "settings": {
+    "redirect": "127.0.0.1:8103",
+    "finalRules": [
+     {
+      "action": "allow"
+     }
+    ]
+   }
+  }
+ ],
+ "routing": {
+  "rules": [
+   {
+    "type": "field",
+    "inboundTag": [
+     "in127_0_0_2"
+    ],
+    "outboundTag": "ge"
+   },
+   {
+    "type": "field",
+    "inboundTag": [
+     "in127_0_0_3"
+    ],
+    "domain": [
+     "full:check.test"
+    ],
+    "outboundTag": "ru"
+   },
+   {
+    "type": "field",
+    "inboundTag": [
+     "in127_0_0_3"
+    ],
+    "outboundTag": "de"
+   },
+   {
+    "type": "field",
+    "inboundTag": [
+     "in127_0_0_4"
+    ],
+    "outboundTag": "ru"
+   }
+  ]
+ }
+}

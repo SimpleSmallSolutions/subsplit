@@ -1,0 +1,16 @@
+.gradle/
+build/
+*/build/
+local.properties
+keystore.properties
+*.jks
+*.keystore
+.idea/
+app/src/main/jniLibs/
+# local artifacts kept next to the working copy; they do not belong in the repository
+_local/
+*.apk
+*.bundle
+*.tar.gz
+__pycache__/
+*.pyc
