@@ -30,6 +30,26 @@ class MsgTest {
         assertEquals("no.such.key", Msg.t("no.such.key")); assertEquals(null, Msg.opt("no.such.key"))
     }
 
+    @Test fun formatEdgeCases() {
+        assertEquals("tag \"{1}\": the group {1} has no own servers, the rule will go through proxy", Msg.t("warn.tag_empty_group", "{1}"))
+        assertEquals("ge: empty, keeping the previous list", Msg.t("log.keep_previous", "ge", "extra"))
+        assertEquals("{0}: empty, keeping the previous list", Msg.t("log.keep_previous"))
+    }
+
+    /** Android's regex engine is stricter than the JVM's, so the core sticks to patterns that are safe on both. */
+    @Test fun noRiskyRegexInSources() {
+        val src = File("src/main/kotlin")
+        org.junit.Assume.assumeTrue(src.isDirectory)
+        val literal = Regex("Regex\\(\"((?:[^\"\\\\]|\\\\.)*)\"")
+        src.walkTopDown().filter { it.extension == "kt" }.forEach { f ->
+            literal.findAll(f.readText()).forEach { m ->
+                val p = m.groupValues[1].replace(Regex("\\\\\\\\[{}]"), "")           // drop escaped braces
+                val bare = Regex("\\{\\d+(,\\d*)?\\}").replace(p, "")                  // drop {n} / {n,m} quantifiers
+                assertTrue("${f.name}: unescaped brace in regex ${m.groupValues[1]}", '{' !in bare && '}' !in bare)
+            }
+        }
+    }
+
     /** Every key used in the sources exists, and every key in the files is used. */
     @Test fun keysMatchSources() {
         val src = File("src/main/kotlin")

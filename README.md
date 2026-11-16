@@ -200,11 +200,13 @@ In v2rayNG: Asset files → Geo files source → `Chocolate4U/Iran-v2ray-rules`,
 
 ## Not yet tested on a device
 
-The build, lint, the core tests and API 26 compatibility of the calls have been checked. Not yet
+The build, lint, the core tests and API 26 compatibility of the calls have been checked. On an
+Android 14 emulator: the start, all five tabs in English and Russian, and the subscription server
+service. Not yet
 tested on a phone: starting `libxray.so` (other clients do the same, but your particular Android may
 surprise), the behavior of the service and the Wi-Fi trigger in Doze, importing a subscription with
 the "To v2rayNG" button, the work of routed Custom profiles in v2rayNG (the generated configs were
-checked with `xray run -test`), and the English/Russian interface switch introduced in 0.10.0.
+checked with `xray run -test`).
 If something goes wrong, start with the log on the main screen.
 
 ## License

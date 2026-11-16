@@ -24,8 +24,25 @@ object Msg {
     fun t(key: String, vararg args: Any?): String {
         val pattern = tables.getValue(lang).getProperty(key) ?: tables.getValue(Lang.EN).getProperty(key) ?: return key
         if (args.isEmpty()) return pattern
-        // Plain substitution instead of MessageFormat: no surprises with apostrophes or digit grouping
-        return PLACEHOLDER.replace(pattern) { m -> args.getOrNull(m.groupValues[1].toInt())?.toString() ?: m.value }
+        return format(pattern, args)
+    }
+
+    /**
+     * Replaces `{n}` with args[n] in one pass, by hand. Not MessageFormat (apostrophes, digit grouping)
+     * and not a regex: Android's regex engine (ICU) rejects patterns the JVM accepts, such as an
+     * unescaped `}`, and the JVM unit tests cannot catch that. 0.10.0 crashed on start because of it.
+     */
+    private fun format(pattern: String, args: Array<out Any?>): String {
+        val out = StringBuilder(pattern.length + 16 * args.size)
+        var i = 0
+        while (i < pattern.length) {
+            val c = pattern[i]
+            val close = if (c == '{') pattern.indexOf('}', i + 1) else -1
+            val index = if (close > i + 1) pattern.substring(i + 1, close).toIntOrNull() else null
+            if (index != null && index in args.indices) { out.append(args[index].toString()); i = close + 1 }
+            else { out.append(c); i++ }
+        }
+        return out.toString()
     }
 
     /** Like [t] without arguments, but null when no language file has the key. */
@@ -33,6 +50,4 @@ object Msg {
 
     /** Keys of one language file; used by tests to keep the two files in step. */
     internal fun keys(l: Lang): Set<String> = tables.getValue(l).stringPropertyNames()
-
-    private val PLACEHOLDER = Regex("\\{(\\d+)}")
 }
