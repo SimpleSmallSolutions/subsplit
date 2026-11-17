@@ -10,6 +10,7 @@
 | [Автоматизация](automation.ru.md) | Расписание, проверка после потери Wi-Fi, кратко о командах Tasker |
 | [Subsplit + Tasker](subsplit-tasker.ru.md) | Команды, события STARTED и DONE, пять рецептов, shell и adb |
 | [v2rayNG + Tasker](v2rayng-tasker.ru.md) | Плагин v2rayNG, ссылки `v2rayng://`, внутренние broadcast, шесть рецептов |
+| [Другие клиенты: Exclave](clients.ru.md) | Что работает с Exclave, что нет, как настроить |
 | [Бэкап, безопасность и батарея](backup-security.ru.md) | Бэкап настроек, что защищает ключи серверов, как приложение бережёт батарею |
 | [Диагностика](troubleshooting.ru.md) | Симптомы, причины и решения для приложения, v2rayNG и Tasker |
 | [Устройство и сборка из исходников](building.ru.md) | Модули, сборка, подпись, тесты, GitHub Actions |
