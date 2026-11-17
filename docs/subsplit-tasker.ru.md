@@ -1,6 +1,6 @@
 # Subsplit + Tasker: команды и события
 
-[English](subsplit-tasker.md) | Русский
+[English](subsplit-tasker.md) | Русский · [← Документация](README.ru.md)
 
 ## Коротко
 

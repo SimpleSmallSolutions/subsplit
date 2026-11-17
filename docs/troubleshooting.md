@@ -1,0 +1,40 @@
+# Troubleshooting
+
+English | [Русский](troubleshooting.ru.md) · [← Documentation](README.md)
+
+Start with the log: Lists tab → "Log". It says what was downloaded, what was skipped and why, and how the check ended.
+
+## The app and the check
+
+| Symptom | Likely cause | What to do |
+| --- | --- | --- |
+| The app closes right after start | Version 0.10.0, which crashed on every device | Install 0.10.1 or later |
+| A warning that traffic goes through the VPN; latencies look wrong | Subsplit is not excluded from the VPN | v2rayNG → Per-app proxy → Bypass mode → tick Subsplit |
+| "no server answered", the lists are left untouched | No network, or the VPN wraps the check | Check the network; exclude Subsplit from the VPN |
+| A subscription gives only "app not supported" stubs | The provider restricts clients by User-Agent | Edit the subscription and choose `Streisand` |
+| "the response is in Clash format" | The provider returned a Clash config for this User-Agent | Choose another User-Agent |
+| Some servers are skipped | Unsupported on purpose: kcp, shadowsocks with a plugin, hysteria2 with obfs, TLS without certificate verification, VLESS without encryption | Nothing; see [Limitations](lists.md#limitations) |
+| There is no `bridge` list | The list of Russian networks could not be downloaded and there is no cache | Check the network and the list URL in Settings |
+| A country list is missing | The country field is empty or equals the home country | Settings → "Country 1/2/3" |
+| A check takes very long | Dead servers wait for the timeout | Settings → "Parallel checks" and "Request timeout, s" |
+| Checks or the service stop in the background | Battery optimization | Settings → "Turn off optimization" |
+
+## v2rayNG
+
+| Symptom | Likely cause | What to do |
+| --- | --- | --- |
+| v2rayNG cannot update a Subsplit subscription | "Subscription server" is off | Turn it on on the Lists tab |
+| The subscription stopped updating after a change | The key was changed, or the country of the list was changed: the address is different now | Add the subscription again with "To v2rayNG" |
+| "To v2rayNG" only copies the address | v2rayNG was not found on the phone | Add the copied address in v2rayNG by hand |
+| `balancer balancer-main not found` | Custom profiles were put into a v2rayNG policy group | Use the "⚖ all routed" profile instead of a policy group |
+| A profile with rules does not start | The rules use `malware`, `phishing` or `cryptominers`, and the geo files are not Chocolate4U | Switch the geo files source, see [Geo data](routing.md#geo-data) |
+| A warning on the Rules tab that a tag has no own servers | The group named in the rule has no own servers | Add own servers to that group on the Own tab, or change the tag |
+| Per-app rules do nothing | They work only in Xray tun mode | Switch the mode in v2rayNG |
+
+## Tasker
+
+Commands that do not get through, events that do not fire and variables that stay empty are covered in [Subsplit + Tasker: Troubleshooting](subsplit-tasker.md#troubleshooting). Controlling v2rayNG itself is covered in [v2rayNG + Tasker](v2rayng-tasker.md).
+
+## The server script
+
+See "Diagnostics" and "Behavior on failures" in the [script README](../script/README.md).

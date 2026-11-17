@@ -1,6 +1,6 @@
 # v2rayNG + Tasker: plugin, links and intents
 
-English | [Русский](v2rayng-tasker.ru.md)
+English | [Русский](v2rayng-tasker.ru.md) · [← Documentation](README.md)
 
 ## In short
 

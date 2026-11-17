@@ -21,7 +21,7 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false   // signing: see keystore.properties in the README
+            isMinifyEnabled = false   // signing: see keystore.properties in docs/building.md
         }
     }
 

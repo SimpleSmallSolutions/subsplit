@@ -1,6 +1,6 @@
 # v2rayNG + Tasker: плагин, ссылки и интенты
 
-[English](v2rayng-tasker.md) | Русский
+[English](v2rayng-tasker.md) | Русский · [← Документация](README.ru.md)
 
 ## Коротко
 
