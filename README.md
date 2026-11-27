@@ -39,7 +39,9 @@ All pages: [docs/](docs/README.md).
 
 ## Status
 
-Version 0.10.1 runs on a real phone. Checked on an Android 14 emulator: the start, all five tabs in
+Version 0.10.3: the author confirmed NETZ subscriptions with the INCY User-Agent and HWID on a real phone on 2026-11-27. All IDs are included in backups, including encrypted backups, and can be edited or regenerated. Build, lint, core and backup tests pass. Upgrading from 0.10.1 requires exporting settings, uninstalling the old app, installing the APK signed with the new SimpleSmallSolutions certificate, and restoring the backup.
+
+Previously, version 0.10.1 was verified on a real phone. Checked on an Android 14 emulator: the start, all five tabs in
 English and Russian, and the subscription server service. The build, lint and the core tests pass.
 Not verified separately: the behavior of the service and the Wi-Fi trigger in Doze, and the work of
 routed Custom profiles in v2rayNG (the generated configs were checked with `xray run -test`).
