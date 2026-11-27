@@ -18,7 +18,7 @@
 
 ## Сборка из исходников
 
-Нужны JDK 17+ и Android SDK (platform 36, build-tools 36.x).
+Нужны JDK 17 (как в CI) и Android SDK (platform 36, build-tools 35.0.0).
 
 ```bash
 echo "sdk.dir=$HOME/Android/Sdk" > local.properties
@@ -37,3 +37,15 @@ scripts/fetch-xray.sh              # скачивает Xray для arm64-v8a и
 
 Сборка в GitHub Actions: `.github/workflows/build.yml`. Если заданы секреты `KEYSTORE_B64`,
 `KEYSTORE_PASSWORD`, `KEY_ALIAS` и `KEY_PASSWORD`, собирается подписанный release, иначе debug.
+
+Имя владельца GitHub не требует смены ключа подписи. У существующего сертификата
+могут оставаться старые поля владельца: смена сертификата нарушит совместимость
+обновлений. Для локального ключа из `_local/` задайте `storeFile=_local/subsplit-SimpleSmallSolutions-release.jks`
+в корневом `keystore.properties`; пароли и ключ не добавляйте в Git.
+
+Версия 0.10.2 переходит на новый ключ с `CN=Subsplit, O=SimpleSmallSolutions`.
+Перед установкой поверх версии со старой подписью экспортируйте настройки,
+удалите старое приложение, установите новый APK и восстановите бэкап.
+При локальной сборке новый ключ: `_local/subsplit-SimpleSmallSolutions-release.jks`.
+GitHub Actions для такой же подписи требует обновления `KEYSTORE_B64` и
+связанных секретов новым ключом; старый ключ сохранён только для прежних выпусков.

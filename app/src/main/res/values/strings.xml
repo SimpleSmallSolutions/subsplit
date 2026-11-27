@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="hint_user_agent_edit">Choose a preset, then edit User-Agent above as new client versions are released. The saved value applies to this source.</string>
     <string name="app_name" translatable="false">Subsplit</string>
     <string name="tab_lists">Lists</string>
     <string name="tab_sources">Sources</string>

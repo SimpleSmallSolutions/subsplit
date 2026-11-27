@@ -266,10 +266,12 @@ private fun SourceDialog(init: Source, onDismiss: () -> Unit, onSave: (Source) -
                             color = MaterialTheme.colorScheme.error)
                     OutlinedTextField(ua, { ua = it }, label = { Text("User-Agent") }, singleLine = true)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(DEFAULT_UA, "Streisand", "Happ/3.6.0", "v2rayN/7.10.0").forEach { u ->
+                        listOf(DEFAULT_UA, "Streisand", "Happ/3.6.0", "Happ/4.12.0/Android", "INCY/1.0.0/android Dalvik/2.1.0", "v2rayN/7.10.0").forEach { u ->
                             FilterChip(selected = ua == u, onClick = { ua = u }, label = { Text(u, fontSize = 12.sp) })
                         }
                     }
+                    Text(tr(R.string.hint_user_agent_edit),
+                        fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
                     Text(tr(R.string.hint_streisand),
                         fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
                 } else {

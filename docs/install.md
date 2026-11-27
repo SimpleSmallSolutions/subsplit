@@ -15,6 +15,13 @@ Install the APK, exclude Subsplit from the VPN in v2rayNG, add a subscription an
 
 ## How to use it
 
+User-Agent presets include `Happ/4.12.0/Android` and
+`INCY/1.0.0/android Dalvik/2.1.0`. Choose a preset, then edit the **User-Agent**
+field and save the source when a newer client version is needed. This does not
+require updating Subsplit. Each source stores its own value, included in settings
+backups. Tapping a preset again inserts its original string; it does not change
+the saved settings of other sources.
+
 1. **Sources** → "+": name, URL, User-Agent. If the provider returns "app not supported" stubs,
    choose `Streisand`. Instead of a URL you can paste the subscription content itself
    (base64, a list of links or JSON): it is checked like an ordinary subscription

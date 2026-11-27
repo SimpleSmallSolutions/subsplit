@@ -18,7 +18,7 @@ English | [Русский](building.ru.md) · [← Documentation](README.md)
 
 ## Building from source
 
-You need JDK 17+ and the Android SDK (platform 36, build-tools 36.x).
+You need JDK 17 (as in CI) and the Android SDK (platform 36, build-tools 35.0.0).
 
 ```bash
 echo "sdk.dir=$HOME/Android/Sdk" > local.properties
@@ -37,3 +37,15 @@ or simply `XRAY_BIN=/path/to/xray core/src/test/e2e/run.sh` (it brings the rig u
 
 Build in GitHub Actions: `.github/workflows/build.yml`. If the secrets `KEYSTORE_B64`,
 `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` are set, a signed release is built, otherwise a debug build.
+
+Renaming the GitHub owner does not require a new signing key. Existing certificate
+owner fields may retain the old name: changing the certificate breaks update
+compatibility. For a local key under `_local/`, set `storeFile=_local/subsplit-SimpleSmallSolutions-release.jks`
+in the root `keystore.properties`; keep passwords and the key out of Git.
+
+Version 0.10.2 switches to a new key with `CN=Subsplit, O=SimpleSmallSolutions`.
+Before installing over an old signature, export settings, uninstall the old app,
+install the new APK and restore the backup. The local key is
+`_local/subsplit-SimpleSmallSolutions-release.jks`. GitHub Actions requires
+updating `KEYSTORE_B64` and related secrets to use the same signing identity.
+The old key is retained for previous releases.

@@ -14,8 +14,8 @@ android {
         applicationId = "com.samas.subsplit"
         minSdk = 26
         targetSdk = 35
-        versionCode = 18
-        versionName = "0.10.1"
+        versionCode = 19
+        versionName = "0.10.2"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
 
