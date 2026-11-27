@@ -13,8 +13,11 @@ class StoreHwidTest {
             Source("off", "", enabled = false, hwid = "second"),
             Source("pasted", "", content = "test", hwid = "third"),
         )
-        val restored = Store.fromJson(JSONObject(Store.toJson(AppConfig(sources = sources)).toString()))
-        assertEquals(sources, restored.sources)
+        for (password in listOf("", "test-password")) {
+            val packed = Backup.pack(Store.toJson(AppConfig(sources = sources)), password)
+            val restored = Store.fromJson(Backup.unpack(packed, password))
+            assertEquals(sources, restored.sources)
+        }
     }
     @Test fun oldBackupsDoNotEnableHwid() {
         val restored = Store.fromJson(JSONObject("{\"sources\":[{\"name\":\"old\",\"url\":\"\"}]}"))
