@@ -14,3 +14,4 @@ _local/
 *.tar.gz
 __pycache__/
 *.pyc
+.kotlin/
