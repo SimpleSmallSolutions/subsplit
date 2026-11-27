@@ -87,6 +87,7 @@ object Store {
                 .put("routedTemplate", e.routedTemplate))
             .put("sources", jarr(c.sources.map {
                 JSONObject().put("name", it.name).put("url", it.url).put("userAgent", it.userAgent).put("enabled", it.enabled)
+                    .put("sendHwid", it.sendHwid).put("hwid", it.hwid)
                     .apply { it.content?.let { c -> put("content", c) } }
             }))
             .put("statics", jarr(c.statics.map {
@@ -104,7 +105,8 @@ object Store {
         val sources = j.optJSONArray("sources")?.let { a ->
             (0 until a.length()).map { a.getJSONObject(it) }.map {
                 Source(it.optString("name"), it.optString("url"), it.optString("userAgent").ifEmpty { com.samas.subsplit.core.DEFAULT_UA },
-                    it.optBoolean("enabled", true), if (it.has("content")) it.optString("content") else null)
+                    it.optBoolean("enabled", true), if (it.has("content")) it.optString("content") else null,
+                    it.optBoolean("sendHwid", false), it.optString("hwid", ""))
             }
         } ?: emptyList()
         val statics = j.optJSONArray("statics")?.let { a ->

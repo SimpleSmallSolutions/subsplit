@@ -28,6 +28,7 @@ class Engine(
     private val xray: String,
     private val workDir: File,
     private val log: (String) -> Unit = {},
+    private val deviceInfo: Map<String, String> = emptyMap(),
     private val cancelled: () -> Boolean = { false },
 ) {
     val outDir = File(workDir, "out")
@@ -65,14 +66,17 @@ class Engine(
 
     // ------------------------------------------------------------------ network
 
-    fun fetch(url: String, ua: String, timeoutSec: Int): String {
+    fun fetch(url: String, ua: String, timeoutSec: Int, headers: Map<String, String> = emptyMap()): String {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = timeoutSec * 1000; c.readTimeout = timeoutSec * 1000
         c.instanceFollowRedirects = true
         c.setRequestProperty("User-Agent", ua); c.setRequestProperty("Accept", "*/*")
+        c.setRequestProperty("Accept-Encoding", "gzip")
+        headers.forEach { (k, v) -> c.setRequestProperty(k, v) }
         try {
             if (c.responseCode !in 200..299) throw RuntimeException("HTTP ${c.responseCode}")
-            return c.inputStream.use { readLimited(it, MAX_FETCH) }.toString(Charsets.UTF_8)
+            val stream = if (c.contentEncoding.equals("gzip", true)) java.util.zip.GZIPInputStream(c.inputStream) else c.inputStream
+            return stream.use { readLimited(it, MAX_FETCH) }.toString(Charsets.UTF_8)
         } finally { c.disconnect() }
     }
 
@@ -101,7 +105,7 @@ class Engine(
             var links: List<String>
             try {
                 if (src.content == null) log(Msg.t("log.fetching", src.name))
-                val text = src.content ?: fetch(src.url, src.userAgent, cfg.fetchTimeoutSec)
+                val text = src.content ?: fetch(src.url, src.userAgent, cfg.fetchTimeoutSec, src.requestHeaders(deviceInfo))
                 links = Links.fromPayload(text) { log("  ${src.name}: $it") }
                 if (links.isEmpty()) throw RuntimeException(Msg.t(if (src.content != null) "err.no_links_pasted" else "err.empty_response"))
                 cache.writeText(links.joinToString("\n"))

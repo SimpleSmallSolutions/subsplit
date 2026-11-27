@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="hwid_enable">Отправлять HWID и заголовки клиента</string>
+    <string name="hwid_generate">Сгенерировать новый ID</string>
+    <string name="hwid_hint">HWID хранится для каждой подписки и входит в бэкап, даже если отправка отключена. Новый ID может занять ещё одно место устройства у провайдера. Для NETZ выберите User-Agent INCY.</string>
+
     <string name="hint_user_agent_edit">Выберите вариант и при выходе новых версий клиента измените User-Agent в поле выше. Сохранённая строка применяется к этой подписке.</string>
     <string name="tab_lists">Списки</string>
     <string name="tab_sources">Подписки</string>

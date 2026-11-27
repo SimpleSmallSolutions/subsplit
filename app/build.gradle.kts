@@ -14,8 +14,8 @@ android {
         applicationId = "com.samas.subsplit"
         minSdk = 26
         targetSdk = 35
-        versionCode = 19
-        versionName = "0.10.2"
+        versionCode = 20
+        versionName = "0.10.3"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
 
@@ -58,6 +58,8 @@ kotlin {
 
 dependencies {
     implementation(project(":core"))
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20250517")
 
     implementation("androidx.core:core-ktx:1.17.0")
     implementation("androidx.activity:activity-compose:1.11.0")

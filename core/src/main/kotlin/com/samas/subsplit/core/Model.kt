@@ -56,7 +56,21 @@ data class Source(
     val enabled: Boolean = true,
     /** Pasted content (base64 / links / JSON) instead of downloading from url. */
     val content: String? = null,
-)
+    val sendHwid: Boolean = false,
+    val hwid: String = "",
+) {
+    fun requestHeaders(deviceInfo: Map<String, String> = emptyMap()): Map<String, String> {
+        if (!sendHwid || hwid.isBlank()) return emptyMap()
+        require(hwid.all { it.code in 33..126 } && hwid.length <= 256) { "Invalid HWID" }
+        return deviceInfo + mapOf(
+            "x-hwid" to hwid, "X-Device-ID" to hwid,
+            "x-device-os" to "Android",
+            "x-client" to userAgent.substringBefore('/'),
+            "x-app-version" to userAgent.substringAfter('/', "").substringBefore('/').substringBefore(' '),
+            "x-device-locale" to java.util.Locale.getDefault().toLanguageTag(),
+        )
+    }
+}
 
 /** An own server: added to the chosen groups without checking. */
 data class StaticEntry(

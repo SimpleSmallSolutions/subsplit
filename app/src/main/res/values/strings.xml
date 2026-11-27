@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="hwid_enable">Send HWID and client headers</string>
+    <string name="hwid_generate">Generate new ID</string>
+    <string name="hwid_hint">HWID is saved per source and included in backups, even when disabled. A new ID may use another device slot with your provider. For NETZ choose the INCY User-Agent.</string>
+
     <string name="hint_user_agent_edit">Choose a preset, then edit User-Agent above as new client versions are released. The saved value applies to this source.</string>
     <string name="app_name" translatable="false">Subsplit</string>
     <string name="tab_lists">Lists</string>

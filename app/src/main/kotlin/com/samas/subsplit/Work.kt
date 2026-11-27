@@ -118,7 +118,10 @@ class RunWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
 
             try {
                 val res = runInterruptible(Dispatchers.IO) {
-                    Engine(xray.path, Store.workDir(ctx), ::log) { isStopped }.run(cfg.sources, cfg.statics, cfg.engine)
+                    Engine(xray.path, Store.workDir(ctx), ::log, deviceInfo = mapOf(
+                        "x-ver-os" to android.os.Build.VERSION.RELEASE,
+                        "x-device-model" to android.os.Build.MODEL,
+                    )) { isStopped }.run(cfg.sources, cfg.statics, cfg.engine)
                 }
                 finish(ctx, res, res.error, reason, requestId)
             } catch (e: kotlinx.coroutines.CancellationException) {

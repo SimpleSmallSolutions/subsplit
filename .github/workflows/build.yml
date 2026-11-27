@@ -41,7 +41,7 @@ jobs:
 
       - name: Build
         run: |
-          if [ -f keystore.properties ]; then ./gradlew :app:assembleRelease :app:lintRelease --no-daemon
+          if [ -f keystore.properties ]; then ./gradlew :app:testReleaseUnitTest :app:assembleRelease :app:lintRelease --no-daemon
           else ./gradlew :app:assembleDebug --no-daemon; fi
 
       - uses: actions/upload-artifact@v4

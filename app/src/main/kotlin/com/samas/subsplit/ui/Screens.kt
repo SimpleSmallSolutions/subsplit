@@ -247,9 +247,12 @@ private fun SourceDialog(init: Source, onDismiss: () -> Unit, onSave: (Source) -
     var url by remember { mutableStateOf(init.url) }
     var content by remember { mutableStateOf(init.content.orEmpty()) }
     var ua by remember { mutableStateOf(init.userAgent) }
+    var sendHwid by remember { mutableStateOf(init.sendHwid) }
+    var hwid by remember { mutableStateOf(init.hwid) }
+    val hwidValid = !sendHwid || (hwid.isNotBlank() && hwid.length <= 256 && hwid.all { it.code in 33..126 })
     val parsed = remember(content) { if (content.isBlank()) null else parsePayload(content) }
     val valid = name.isNotBlank() && if (inline) parsed?.getOrNull()?.isNotEmpty() == true
-        else (url.startsWith("https://") || url.startsWith("http://"))
+        else (url.startsWith("https://") || url.startsWith("http://")) && hwidValid
     AlertDialog(onDismissRequest = onDismiss,
         title = { Text(tr(if (init.name.isEmpty()) R.string.dlg_new_source else R.string.dlg_source)) },
         text = {
@@ -272,6 +275,19 @@ private fun SourceDialog(init: Source, onDismiss: () -> Unit, onSave: (Source) -
                     }
                     Text(tr(R.string.hint_user_agent_edit),
                         fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(tr(R.string.hwid_enable), Modifier.weight(1f))
+                        Switch(sendHwid, { enabled ->
+                            sendHwid = enabled
+                            if (enabled && hwid.isBlank()) hwid = java.util.UUID.randomUUID().toString()
+                        })
+                    }
+                    if (sendHwid || hwid.isNotEmpty()) {
+                        OutlinedTextField(hwid, { hwid = it.trim() }, label = { Text("HWID") },
+                            singleLine = true, isError = !hwidValid)
+                        TextButton({ hwid = java.util.UUID.randomUUID().toString() }) { Text(tr(R.string.hwid_generate)) }
+                    }
+                    Text(tr(R.string.hwid_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
                     Text(tr(R.string.hint_streisand),
                         fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
                 } else {
@@ -288,8 +304,9 @@ private fun SourceDialog(init: Source, onDismiss: () -> Unit, onSave: (Source) -
         },
         confirmButton = {
             TextButton({
-                onSave(if (inline) Source(name.trim(), "", DEFAULT_UA, init.enabled, content)
-                       else Source(name.trim(), url, ua.trim().ifEmpty { DEFAULT_UA }, init.enabled, null))
+                onSave(init.copy(name = name.trim(), url = if (inline) "" else url,
+                    userAgent = ua.trim().ifEmpty { DEFAULT_UA }, content = if (inline) content else null,
+                    sendHwid = sendHwid, hwid = hwid))
             }, enabled = valid) { Text(tr(R.string.btn_save)) }
         },
         dismissButton = { TextButton(onDismiss) { Text(tr(R.string.btn_cancel)) } })

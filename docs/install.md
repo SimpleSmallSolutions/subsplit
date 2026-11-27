@@ -35,3 +35,15 @@ the saved settings of other sources.
    - "To v2rayNG": add the subscription to v2rayNG with one tap (through `v2rayng://install-sub`).
      Then update the subscription in v2rayNG. "Subscription server" has to be on.
 5. Tapping a server in an expanded list copies its link.
+
+## HWID (0.10.3)
+
+Enable “Send HWID and client headers” in the source editor. The first enable generates
+an ID; edit it or generate a new one manually. For NETZ choose
+`INCY/1.0.0/android Dalvik/2.1.0`. Requests send `x-hwid`, `X-Device-ID`, Android,
+OS version, device model, locale, and the client name/version from User-Agent.
+The ID is random, not read from hardware, and remains stable until you replace it.
+Changes apply on Save; Cancel retains the previous ID. A new ID may consume another
+device slot. All IDs and toggles are included in backups, even for disabled and pasted
+sources. Older backups restore with HWID sending off. Gzip responses are decoded
+with a limit on decompressed size.
