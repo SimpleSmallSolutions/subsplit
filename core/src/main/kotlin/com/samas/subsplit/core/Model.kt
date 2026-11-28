@@ -19,7 +19,9 @@ class Group private constructor(val key: String, private val titleKey: String, p
     /** Title in the current [Msg.lang]: resolved on every read, so it follows a language switch. */
     val title: String get() = if (titleArg == null) Msg.t(titleKey) else Msg.t(titleKey, titleArg)
     fun title(homeCountry: String): String = when (key) {
-        "ru", "world", "bridge" -> Msg.t("group.$key.home", countryLabel(homeCountry))
+        "ru" -> Msg.t("group.home_ru", countryLabel(homeCountry))
+        "world" -> Msg.t("group.home_world", countryLabel(homeCountry))
+        "bridge" -> Msg.t("group.home_bridge", countryLabel(homeCountry))
         else -> title
     }
     val file: String get() = "$key.txt"
