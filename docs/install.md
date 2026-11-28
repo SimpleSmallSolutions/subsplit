@@ -39,7 +39,8 @@ the saved settings of other sources.
 ## HWID (0.10.3)
 
 Enable “Send HWID and client headers” in the source editor. The first enable generates
-an ID; edit it or generate a new one manually. For NETZ choose
+an ID; edit it or generate a new one manually. 
+For exmple:
 `INCY/1.0.0/android Dalvik/2.1.0`. Requests send `x-hwid`, `X-Device-ID`, Android,
 OS version, device model, locale, and the client name/version from User-Agent.
 The ID is random, not read from hardware, and remains stable until you replace it.
