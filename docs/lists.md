@@ -6,7 +6,7 @@ Subsplit connects to every server of your subscriptions through the bundled Xray
 
 | List | What is inside |
 | --- | --- |
-| `ru` | exit in the home country (Russia by default) |
+| `home` | exit in the home country|
 | `world` | exit anywhere else |
 | `<code>` | up to three lists by exit country (Settings → "Country 1/2/3"), e.g. `ge`, `kz`; each is a subset of `world` |
 | `bridge` | the part of `world` whose server address (entry) is in the home country |
@@ -35,7 +35,7 @@ Settings → "Name template" sets how servers are named in the lists. Fields: `{
 - "Address" copies the address of the local subscription: `http://127.0.0.1:18080/<secret-key>/<list>.txt`. The local server ("Subscription server" on the Lists tab) has to be on.
 - "To v2rayNG" hands that address to v2rayNG through its `v2rayng://install-sub` link.
 - A country list is named after the country code, so changing the country changes the address.
-- If Russia is selected as an additional country, its list is `country-ru.txt`. The home list uses `ru.txt`. After changing the home country, run a check in Subsplit, then refresh the subscriptions in the client.
+
 
 ## Protocol filter
 
