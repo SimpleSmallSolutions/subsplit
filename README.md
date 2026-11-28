@@ -7,8 +7,8 @@ the real exit country and the entry country, and builds lists that v2rayNG picks
 
 | List | What is inside |
 | --- | --- |
-| `ru` | exit in Russia |
-| `world` | exit outside Russia |
+| `home` | exit inside home country |
+| `world` | exit outside home coumtry |
 | `<code>` | up to three lists by exit country, e.g. `ge`, `kz` |
 | `bridge` | the part of `world` whose server address (entry) is in the selected home country |
 
