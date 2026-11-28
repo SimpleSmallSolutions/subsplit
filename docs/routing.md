@@ -13,8 +13,7 @@ The Rules tab builds profiles with routing rules baked in: for your own servers 
   on protocol and port (BitTorrent, QUIC) are added as separate rules.
 - **The routed group.** An own server with the `routed` group (the Own tab) is served as the
   `routed.txt` list: a JSON array of Xray Custom profiles with the rules of the chosen set baked in.
-  The routing of v2rayNG itself is not applied to such profiles. With several servers in the group,
-  the "⚖ all routed" profile comes first: its `proxy` is a least-ping balancer over them.
+  Subsplit creates one profile per server. v2rayNG uses the routing rules from each profile.
   A v2rayNG policy group cannot be built from Custom profiles: v2rayNG does not include them in a
   group, and the connection fails with `balancer balancer-main not found`.
 - **Tags** in the rules: `proxy` is the server itself, plus `direct` and `block`; any other name is a

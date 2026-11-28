@@ -128,10 +128,15 @@ fun ListsScreen(vm: AppViewModel) {
             }
         }
 
+        val home = cfg.engine.homeCode()
+        val previousHome = st?.homeCountry
+        val homeChanged = st != null && previousHome != home
+        if (homeChanged) Text(tr(R.string.home_recheck), pad, fontSize = 13.sp)
         for (g in Group.all(cfg.engine)) {
-            val list = st?.groups?.get(g).orEmpty()
+            val list = if (homeChanged && (g == Group.RU || g == Group.WORLD || g == Group.BRIDGE)) emptyList()
+                else st?.groups?.get(g).orEmpty()
             var open by remember { mutableStateOf(false) }
-            Section("${g.title} · ${list.size}") {
+            Section("${g.title(home)} · ${list.size}") {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     OutlinedButton(onClick = { ctx.copy(ctx.getString(R.string.clip_links, g.key), list.joinToString("\n") { it.link }) }, enabled = list.isNotEmpty()) { Text(tr(R.string.btn_links)) }
                     OutlinedButton(onClick = { ctx.copy(ctx.getString(R.string.clip_url, g.key), base + g.file) }) { Text(tr(R.string.btn_address)) }
@@ -145,7 +150,7 @@ fun ListsScreen(vm: AppViewModel) {
                         OutlinedButton(onClick = { ctx.addToV2rayNg(base + g.routedFile, ctx.getString(R.string.sub_name_rules, g.key)) }) { Text(tr(R.string.btn_to_v2rayng)) }
                     }
                 }
-                if (open) list.forEach { ServerRow(it) }
+                if (open) list.forEach { ServerRow(it, previousHome) }
             }
         }
         val routedN = cfg.statics.count { it.enabled && Group.ROUTED in it.groups }
@@ -160,12 +165,12 @@ fun ListsScreen(vm: AppViewModel) {
 }
 
 @Composable
-private fun ServerRow(s: ServerResult) {
+private fun ServerRow(s: ServerResult, homeCountry: String?) {
     val ctx = LocalContext.current
     Column(Modifier.fillMaxWidth().clickable { ctx.copy(s.name, s.link) }.padding(vertical = 6.dp)) {
         val head = if (s.isStatic) tr(R.string.row_own) else
             listOfNotNull(s.country?.let { Links.flag(it) + " " + it }, s.ms?.let { tr(R.string.row_ms, it) },
-                if (s.entryRu == true) tr(R.string.row_entry_ru) else null,
+                if (s.entryHome == true && homeCountry != null) tr(R.string.row_entry_home, homeCountry) else null,
                 if (s.split) tr(R.string.row_checkers_see, s.checkerCountry ?: "?") else null).joinToString(" · ")
         Text(head, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
         Text("${s.name}  ·  ${s.source}", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -328,7 +333,9 @@ fun StaticsScreen(vm: AppViewModel) {
                         Column(Modifier.weight(1f)) {
                             Text(Links.nameOf(s.link).ifEmpty { tr(R.string.no_name) }, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             val active = Group.forStatics(cfg.engine)
-                            Text(s.link.substringBefore("://") + " · " + s.groups.joinToString(", ") { if (it in active) it.key else "${it.key}?" }, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(s.link.substringBefore("://") + " · " + s.groups.joinToString(", ") {
+                                if (it in active) it.title(cfg.engine.homeCode()) else "${it.key}?"
+                            }, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                         Switch(s.enabled, { v -> vm.update { c -> c.copy(statics = c.statics.mapIndexed { j, x -> if (j == i) x.copy(enabled = v) else x }) } })
                         IconButton({ edit = i to s }) { Icon(Icons.Filled.Edit, tr(R.string.cd_edit)) }
@@ -341,7 +348,7 @@ fun StaticsScreen(vm: AppViewModel) {
         FloatingActionButton({ edit = -1 to StaticEntry("") }, Modifier.align(Alignment.BottomEnd).padding(16.dp)) { Icon(Icons.Filled.Add, tr(R.string.cd_add)) }
     }
     edit?.let { (idx, e) ->
-        StaticDialog(e, Group.forStatics(cfg.engine), onDismiss = { edit = null }) { list ->
+        StaticDialog(e, Group.forStatics(cfg.engine), cfg.engine.homeCode(), onDismiss = { edit = null }) { list ->
             vm.update { c ->
                 c.copy(statics = if (idx < 0) {
                     val have = c.statics.map { it.link.trim() }.toSet()
@@ -355,7 +362,7 @@ fun StaticsScreen(vm: AppViewModel) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun StaticDialog(init: StaticEntry, lists: List<Group>, onDismiss: () -> Unit, onSave: (List<StaticEntry>) -> Unit) {
+private fun StaticDialog(init: StaticEntry, lists: List<Group>, homeCountry: String, onDismiss: () -> Unit, onSave: (List<StaticEntry>) -> Unit) {
     val readClip = clipboardReader()
     var text by remember { mutableStateOf(init.link) }
     var groups by remember { mutableStateOf(init.groups) }
@@ -384,7 +391,7 @@ private fun StaticDialog(init: StaticEntry, lists: List<Group>, onDismiss: () ->
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     (lists + init.groups.filter { it !in lists }).forEach { g ->
                         FilterChip(selected = g in groups, onClick = { groups = if (g in groups) groups - g else groups + g },
-                            label = { Text(if (g in lists) g.key else tr(R.string.chip_not_in_settings, g.key)) })
+                            label = { Text(if (g in lists) g.title(homeCountry) else tr(R.string.chip_not_in_settings, g.key)) })
                     }
                 }
                 if (Group.ROUTED in groups) Text(tr(R.string.hint_routed),
@@ -455,7 +462,7 @@ fun SettingsScreen(vm: AppViewModel) {
             OutlinedTextField(d.template, { d = d.copy(template = it) }, label = { Text(tr(R.string.set_template)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Text(tr(R.string.set_template_hint),
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
-            OutlinedTextField(d.home, { d = d.copy(home = it.uppercase().filter(Char::isLetter).take(2)) },
+            OutlinedTextField(d.home, { d = d.copy(home = it.uppercase().filter { c -> c in 'A'..'Z' }.take(2)) },
                 label = { Text(tr(R.string.set_home)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Text(tr(R.string.set_countries_hint), fontSize = 13.sp)
             Row {
@@ -477,10 +484,12 @@ fun SettingsScreen(vm: AppViewModel) {
             Text(tr(R.string.set_exit_hint),
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
             OutlinedTextField(d.cidr, { d = d.copy(cidr = it.trim()) }, label = { Text(tr(R.string.set_cidr)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Text(tr(R.string.set_cidr_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
         }
 
         FlowRow(pad, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button({ vm.update { d.apply(it) }; ctx.toast(ctx.getString(R.string.toast_saved)) }) { Text(tr(R.string.btn_save)) }
+            Button({ vm.update { d.apply(it) }; ctx.toast(ctx.getString(R.string.toast_saved)) },
+                enabled = Group.isValidCountry(d.home)) { Text(tr(R.string.btn_save)) }
             OutlinedButton({ d = Draft.of(cfg) }) { Text(tr(R.string.btn_revert)) }
         }
 
@@ -532,7 +541,7 @@ private data class Draft(val wifiDelay: String, val port: String, val template: 
 
     companion object {
         fun of(c: AppConfig) = Draft(c.wifiLossDelayMin.toString(), c.serverPort.toString(), c.engine.nameTemplate,
-            c.engine.homeCountry, (c.engine.subsetCountries + List(3) { "" }).take(3), c.engine.workers.toString(), c.engine.probeTimeoutSec.toString(),
+            c.engine.homeCode(), (c.engine.subsetCountries + List(3) { "" }).take(3), c.engine.workers.toString(), c.engine.probeTimeoutSec.toString(),
             c.engine.geoUrls.joinToString("\n"), c.engine.exitUrls.joinToString("\n"), c.engine.entryCidrUrl, c.taskerKey)
     }
 }

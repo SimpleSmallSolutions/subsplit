@@ -10,7 +10,7 @@ the real exit country and the entry country, and builds lists that v2rayNG picks
 | `ru` | exit in Russia |
 | `world` | exit outside Russia |
 | `<code>` | up to three lists by exit country, e.g. `ge`, `kz` |
-| `bridge` | the part of `world` whose server address (entry) is in a Russian network |
+| `bridge` | the part of `world` whose server address (entry) is in the selected home country |
 
 It can also build profiles with routing rules baked in, runs checks on a schedule or after a Wi-Fi loss,
 and takes commands from Tasker. The tool is aimed mostly at Russian-speaking users, which is why "home"

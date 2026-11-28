@@ -62,7 +62,7 @@
     <string name="routed_no_set">Набор правил не выбран — вкладка «Правила»</string>
     <string name="row_own">★ свой</string>
     <string name="row_ms">%1$d мс</string>
-    <string name="row_entry_ru">вход РФ</string>
+    <string name="row_entry_home">вход %1$s</string>
     <string name="row_checkers_see">чекеры видят %1$s</string>
     <string name="row_exit">выход %1$s</string>
     <string name="row_checkers_ip">чекеры: %1$s</string>
@@ -118,7 +118,8 @@
     <string name="sec_groups">Группы и имена</string>
     <string name="set_template">Шаблон имени</string>
     <string name="set_template_hint">Поля: {flag} {cc} {split} {checker} {name} {source} {ms}. {split} = « ⇄RU», если сервисы проверки IP видят другую страну.</string>
-    <string name="set_home">«Домашняя» страна (список ru)</string>
+    <string name="set_home">Код домашней страны</string>
+    <string name="home_recheck">Запустите проверку, чтобы пересчитать списки для домашней страны.</string>
     <string name="set_countries_hint">Отдельные списки по странам выхода (код из двух букв; пусто — списка нет):</string>
     <string name="set_country_n">Страна %1$d</string>
     <string name="set_country_file_hint">Список называется по коду страны (ge.txt, kz.txt…). Если поменять страну, у списка поменяется адрес — подписку в v2rayNG добавьте заново.</string>
@@ -127,7 +128,8 @@
     <string name="set_exit_urls">Сайты для страны выхода (Cloudflare trace)</string>
     <string name="set_geo_urls">Сервисы проверки IP (второе измерение)</string>
     <string name="set_exit_hint">Страна выхода — по сайтам. Если сервисы проверки IP видят другую страну, сервер помечается как раздельный.</string>
-    <string name="set_cidr">Список сетей РФ (для bridge)</string>
+    <string name="set_cidr">URL сетей домашней страны (для bridge)</string>
+    <string name="set_cidr_hint">По умолчанию код страны подставляется в URL автоматически. В своём URL используйте {cc}; старый адрес ru.txt также распознаётся как шаблон.</string>
     <string name="toast_saved">Сохранено</string>
     <string name="btn_revert">Отменить</string>
     <string name="sec_background">Фоновая работа</string>
@@ -192,7 +194,7 @@
     <string name="label_rule_set">Набор правил:</string>
     <string name="chip_none">нет</string>
     <string name="routed_built">✓ собрано профилей: %1$d</string>
-    <string name="routed_help">Каждый сервер группы — Custom-профиль v2rayNG с этими правилами; маршрутизация приложения к нему не применяется. Если серверов несколько, первым идёт профиль «⚖ all routed»: выбирает лучший по пингу сам. Группу политик v2rayNG из таких профилей не собрать — Custom-профили в неё не входят (ошибка «balancer-main not found»). Теги в правилах (ru, ge, …) — группы Subsplit: их свои серверы вшиваются выходами (несколько — балансировщик по пингу). Из подписки профили при каждом обновлении получают новый GUID; для Tasker вставьте JSON в v2rayNG из буфера один раз.</string>
+    <string name="routed_help">Каждый сервер группы — Custom-профиль v2rayNG с этими правилами; маршрутизация приложения к нему не применяется. Группу политик v2rayNG из таких профилей не собрать — Custom-профили в неё не входят (ошибка «balancer-main not found»). Теги в правилах (ru, ge, …) — группы Subsplit: их свои серверы вшиваются выходами (несколько — балансировщик по пингу). Из подписки профиль получает новый GUID после обновления. Ручной импорт JSON сохраняет привязку Tasker к этой копии, её содержимое фиксируется на момент импорта.</string>
     <string name="sec_list_rules">Правила для списков</string>
     <string name="list_rules_help">Списку с набором добавляется второй список «&lt;имя&gt;-r» — те же серверы Custom-профилями с вшитыми правилами (первые %1$d по скорости и профиль «⚖ best &lt;список&gt;»). Обычный список остаётся. Кнопки нового списка — на вкладке «Списки».</string>
     <string name="list_rules_need_set">Сначала создайте набор правил.</string>

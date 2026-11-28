@@ -195,9 +195,6 @@ object RoutedBuilder {
         }
         val routed = enabled.filter { Group.ROUTED in it.first.groups }.map { it.second }
         val out = JSONArray()
-        // several servers: a shared profile comes first, where proxy is a least-ping balancer over them.
-        // A v2rayNG policy group cannot do this: Custom profiles are not included in it.
-        if (routed.size > 1) out.put(buildOne(routed, "⚖ all ${Group.ROUTED.key} (${routed.size})", enabled, set, base, warn))
         for (p in routed) out.put(buildOne(listOf(p), "${p.name.ifEmpty { p.host }} · ${set.name}", enabled, set, base, warn))
         return Result(out.toString(2), out.length(), warn.toList())
     }

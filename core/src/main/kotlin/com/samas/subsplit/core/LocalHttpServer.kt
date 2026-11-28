@@ -17,7 +17,7 @@ import kotlin.concurrent.thread
  */
 class LocalHttpServer(val port: Int, private val dir: File, private val token: String) {
     private var ss: ServerSocket? = null
-    private val allowed = Regex("(([a-z]{2}|world|bridge)(-r)?|routed)\\.txt")        // ru.txt, world.txt, ge.txt, routed.txt …
+    private val allowed = Regex("(([a-z]{2}|country-ru|world|bridge)(-r)?|routed)\\.txt")
     private val pool = Executors.newFixedThreadPool(4)       // keeps the number of threads bounded
     private val tokenBytes = token.toByteArray()
 

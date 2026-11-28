@@ -38,7 +38,7 @@ class Engine(
     private class Cand(val link: String, val name: String, val source: String, val outbound: JSONObject, val host: String) {
         var cc: String? = null; var exitIp: String? = null; var ms: Int? = null; var error: String? = null
         var checkCc: String? = null; var checkIp: String? = null
-        var entryIp: String? = null; var entryRu: Boolean? = null
+        var entryIp: String? = null; var entryHome: Boolean? = null
     }
 
     class Cancelled : Exception(Msg.t("err.cancelled"))
@@ -315,15 +315,19 @@ class Engine(
 
     // ---------------------------------------------------------- entry in the home country
 
-    private fun loadCidrs(cfg: EngineConfig): CidrSet? {
-        val cache = File(workDir, "entry_cidrs.txt")
+    private fun loadCidrs(cfg: EngineConfig, homeCountry: String): CidrSet? {
+        val source = cfg.entryCidrUrl.let {
+            if (it == LEGACY_DEFAULT_ENTRY_CIDR_URL) DEFAULT_ENTRY_CIDR_URL else it
+        }.replace("{cc}", homeCountry.lowercase())
+        val cacheKey = Integer.toUnsignedString(source.hashCode(), 16)
+        val cache = File(workDir, "entry_cidrs_${homeCountry.lowercase()}_$cacheKey.txt")
         if (cache.exists() && System.currentTimeMillis() - cache.lastModified() < CIDR_TTL_MS) {
             return CidrSet(cache.readLines().asSequence())            // fresh cache: saves ~0.5 MB of traffic
         }
         return try {
-            val txt = fetch(cfg.entryCidrUrl, "curl/8.5.0", 60)
+            val txt = fetch(source, "curl/8.5.0", 60)
             val cs = CidrSet(txt.lineSequence())
-            if (cs.size < 1000) throw RuntimeException(Msg.t("err.short_cidr", cs.size))
+            if (cs.size == 0) throw RuntimeException(Msg.t("err.short_cidr", cs.size))
             cache.writeText(txt); cs
         } catch (e: Exception) {
             if (cache.exists()) { log(Msg.t("log.cidr_cache", e.message)); CidrSet(cache.readLines().asSequence()) }
@@ -340,6 +344,7 @@ class Engine(
 
     fun run(sources: List<Source>, statics: List<StaticEntry>, cfg: EngineConfig): RunResult {
         val started = System.currentTimeMillis()
+        val home = cfg.homeCode()
         workDir.mkdirs(); outDir.mkdirs()
         deadline = started + MAX_RUN_MS
         log(Msg.t("log.start", sources.count { it.enabled }, statics.count { it.enabled }))
@@ -357,25 +362,24 @@ class Engine(
             probeAll(cands, cfg)
             checkCancel()
             stage(Msg.t("stage.entry"))
-            loadCidrs(cfg)?.let { cidrs ->
+            loadCidrs(cfg, home)?.let { cidrs ->
                 val pool2 = Executors.newFixedThreadPool(8)
                 try {
                     cands.map { s -> pool2.submit(Callable { resolve(s.host) }) }.forEachIndexed { i, f ->
-                        val ip = await(f); cands[i].entryIp = ip; cands[i].entryRu = ip?.let { it in cidrs }
+                        val ip = await(f); cands[i].entryIp = ip; cands[i].entryHome = ip?.let { it in cidrs }
                     }
                 } finally { pool2.shutdownNow() }
             }
         }
         cands.filter { it.cc == null }.forEach { log(Msg.t("log.unreachable", it.source, it.name, it.error)) }
 
-        val home = cfg.homeCountry.trim().uppercase()
         val ok = cands.filter { it.cc != null }.sortedBy { it.ms ?: Int.MAX_VALUE }
         fun res(s: Cand): ServerResult {
             val split = s.checkCc != null && s.checkCc != s.cc
             val name = cfg.nameTemplate.replace("{flag}", Links.flag(s.cc!!)).replace("{cc}", s.cc!!)
                 .replace("{split}", if (split) " ⇄${s.checkCc}" else "").replace("{checker}", s.checkCc ?: "")
                 .replace("{name}", s.name).replace("{source}", s.source).replace("{ms}", s.ms.toString())
-            return ServerResult(s.source, s.name, Links.relabel(s.link, name), s.cc, s.exitIp, s.ms, s.entryIp, s.entryRu, null,
+            return ServerResult(s.source, s.name, Links.relabel(s.link, name), s.cc, s.exitIp, s.ms, s.entryIp, s.entryHome, null,
                 checkerCountry = s.checkCc, checkerIp = s.checkIp)
         }
         val okRes = ok.associateWith { res(it) }
@@ -383,7 +387,7 @@ class Engine(
         byGroup[Group.RU] = ok.filter { it.cc == home }
         byGroup[Group.WORLD] = ok.filter { it.cc != home }
         for (cc in cfg.countryLists()) byGroup[Group.country(cc)] = ok.filter { it.cc == cc }
-        byGroup[Group.BRIDGE] = ok.filter { it.cc != home && it.entryRu == true }
+        byGroup[Group.BRIDGE] = ok.filter { it.cc != home && it.entryHome == true }
         val groups = LinkedHashMap<Group, List<ServerResult>>()
         byGroup.forEach { (g, v) -> groups[g] = v.map { okRes.getValue(it) } }
 
@@ -399,7 +403,7 @@ class Engine(
         }
         log(Msg.t("log.summary", ok.size, cands.size, groups.entries.joinToString(" ") { "${it.key.key}=${it.value.size}" }))
 
-        val all = cands.map { s -> okRes[s] ?: ServerResult(s.source, s.name, s.link, null, null, null, s.entryIp, s.entryRu, s.error,
+        val all = cands.map { s -> okRes[s] ?: ServerResult(s.source, s.name, s.link, null, null, null, s.entryIp, s.entryHome, s.error,
             checkerCountry = s.checkCc, checkerIp = s.checkIp) }
         ok.filter { it.checkCc != null && it.checkCc != it.cc }.takeIf { it.isNotEmpty() }?.let { l ->
             log(Msg.t("log.split", l.joinToString(", ") { "${it.name} ${it.cc}/${it.checkCc}" }))
@@ -410,9 +414,15 @@ class Engine(
             error = Msg.t("err.none_answered")
             log(error)
         } else {
+            val publishedHome = File(outDir, ".home-country")
+            val sameHome = publishedHome.exists() && publishedHome.readText() == home
             for ((g, list) in groups) {
                 val f = File(outDir, g.file)
-                if (list.isEmpty() && cfg.keepPreviousIfEmpty && f.exists()) { log(Msg.t("log.keep_previous", g.key)); continue }
+                val dependsOnHome = g in HOME_GROUPS
+                if (list.isEmpty() && cfg.keepPreviousIfEmpty && f.exists() && (!dependsOnHome || sameHome)) {
+                    log(Msg.t("log.keep_previous", g.key))
+                    continue
+                }
                 val tmp = File(outDir, g.file + ".tmp")
                 tmp.writeText(Links.b64e(list.joinToString("\n") { it.link }.toByteArray(Charsets.UTF_8)))
                 Files.move(tmp.toPath(), f.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
@@ -424,12 +434,13 @@ class Engine(
                 log(Msg.t("log.remove_stale", it.name)); it.delete()
             }
             writeListRouted(statics, cfg)
+            publishedHome.writeText(home)
             written = true
         }
         val routedList = statics.filter { it.enabled && Group.ROUTED in it.groups }
             .map { ServerResult(Msg.t("source.own"), Links.nameOf(it.link), it.link.trim(), isStatic = true) }
         if (routedList.isNotEmpty()) groups[Group.ROUTED] = routedList
-        val result = RunResult(started, System.currentTimeMillis(), cands.size, ok.size, groups, all, written, error)
+        val result = RunResult(started, System.currentTimeMillis(), cands.size, ok.size, groups, all, written, error, home)
         writeStatus(result)
         return result
     }
@@ -498,12 +509,14 @@ class Engine(
     private fun srJson(s: ServerResult) = JSONObject().put("source", s.source).put("name", s.name).put("link", s.link)
         .put("country", s.country ?: JSONObject.NULL).put("exit_ip", s.exitIp ?: JSONObject.NULL)
         .put("ms", s.ms ?: JSONObject.NULL).put("entry_ip", s.entryIp ?: JSONObject.NULL)
-        .put("entry_ru", s.entryRu ?: JSONObject.NULL).put("error", s.error ?: JSONObject.NULL).put("static", s.isStatic)
+        .put("entry_home", s.entryHome ?: JSONObject.NULL)
+        .put("error", s.error ?: JSONObject.NULL).put("static", s.isStatic)
         .put("checker_country", s.checkerCountry ?: JSONObject.NULL).put("checker_ip", s.checkerIp ?: JSONObject.NULL)
 
     private fun writeStatus(r: RunResult) {
         val j = JSONObject().put("started", r.startedAt).put("finished", r.finishedAt).put("checked", r.checked)
             .put("working", r.working).put("files_written", r.filesWritten).put("error", r.error ?: JSONObject.NULL)
+            .put("home_country", r.homeCountry ?: JSONObject.NULL)
         val g = JSONObject()
         r.groups.forEach { (k, v) -> g.put(k.key, JSONArray().apply { v.forEach { put(srJson(it)) } }) }
         j.put("groups", g).put("groups_order", JSONArray(r.groups.keys.map { it.key })).put("all", JSONArray().apply { r.all.forEach { put(srJson(it)) } })
@@ -518,6 +531,7 @@ class Engine(
         private const val TIMEOUT = -1
         const val MAX_FETCH = 20_000_000
         const val CIDR_TTL_MS = 20L * 3600 * 1000
+        private val HOME_GROUPS = setOf(Group.RU, Group.WORLD, Group.BRIDGE)
 
         fun readStatus(workDir: File): RunResult? {
             val f = File(workDir, "status.json")
@@ -529,7 +543,8 @@ class Engine(
                     o.optString("exit_ip").takeIf { !o.isNull("exit_ip") },
                     if (o.isNull("ms")) null else o.optInt("ms"),
                     o.optString("entry_ip").takeIf { !o.isNull("entry_ip") },
-                    if (o.isNull("entry_ru")) null else o.optBoolean("entry_ru"),
+                    if (o.has("entry_home")) o.optBoolean("entry_home").takeUnless { o.isNull("entry_home") }
+                    else o.optBoolean("entry_ru").takeUnless { o.isNull("entry_ru") },
                     o.optString("error").takeIf { !o.isNull("error") }, o.optBoolean("static"),
                     o.optString("checker_country").takeIf { o.has("checker_country") && !o.isNull("checker_country") },
                     o.optString("checker_ip").takeIf { o.has("checker_ip") && !o.isNull("checker_ip") })
@@ -541,7 +556,8 @@ class Engine(
                             ?: g.keys().asSequence().toList()
                         order.forEach { k -> Group.byKey(k)?.let { put(it, list(g.optJSONArray(k))) } }
                     }, list(j.optJSONArray("all")),
-                    j.optBoolean("files_written"), j.optString("error").takeIf { !j.isNull("error") })
+                    j.optBoolean("files_written"), j.optString("error").takeIf { !j.isNull("error") },
+                    j.optString("home_country").takeIf { !j.isNull("home_country") })
             } catch (e: Exception) { null }
         }
     }

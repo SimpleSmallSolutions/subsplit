@@ -5,7 +5,8 @@ const val DEFAULT_UA = "v2rayNG/1.10.30"
 val DEFAULT_GEO_URLS = listOf("https://ipinfo.io/json", "https://api.ip.sb/geoip", "https://ipwho.is/")
 /** Cloudflare trace on ordinary sites: it decides the exit country. */
 val DEFAULT_EXIT_URLS = listOf("https://www.cloudflare.com/cdn-cgi/trace", "https://chatgpt.com/cdn-cgi/trace")
-const val DEFAULT_ENTRY_CIDR_URL = "https://raw.githubusercontent.com/Loyalsoldier/geoip/release/text/ru.txt"
+const val DEFAULT_ENTRY_CIDR_URL = "https://raw.githubusercontent.com/Loyalsoldier/geoip/release/text/{cc}.txt"
+const val LEGACY_DEFAULT_ENTRY_CIDR_URL = "https://raw.githubusercontent.com/Loyalsoldier/geoip/release/text/ru.txt"
 
 /** Protocols for the filter: the key is the link scheme, same as in the deduplication key. */
 val PROTOCOLS = linkedMapOf("vless" to "VLESS", "trojan" to "Trojan", "vmess" to "VMess", "ss" to "Shadowsocks", "hysteria2" to "Hysteria2")
@@ -17,6 +18,10 @@ val PROTOCOLS = linkedMapOf("vless" to "VLESS", "trojan" to "Trojan", "vmess" to
 class Group private constructor(val key: String, private val titleKey: String, private val titleArg: String? = null) {
     /** Title in the current [Msg.lang]: resolved on every read, so it follows a language switch. */
     val title: String get() = if (titleArg == null) Msg.t(titleKey) else Msg.t(titleKey, titleArg)
+    fun title(homeCountry: String): String = when (key) {
+        "ru", "world", "bridge" -> Msg.t("group.$key.home", countryLabel(homeCountry))
+        else -> title
+    }
     val file: String get() = "$key.txt"
     /** The same list as Custom profiles with the rules baked in. */
     val routedFile: String get() = "$key-r.txt"
@@ -32,10 +37,13 @@ class Group private constructor(val key: String, private val titleKey: String, p
         val ROUTED = Group("routed", "group.routed")
         private val CC = Regex("[A-Za-z]{2}")
 
-        fun country(cc: String): Group = cc.uppercase().let { Group(it.lowercase(), "group.country", "${Links.flag(it)} $it") }
+        fun country(cc: String): Group = cc.uppercase().let {
+            Group(if (it == "RU") "country-ru" else it.lowercase(), "group.country", countryLabel(it))
+        }
 
         fun byKey(k: String): Group? = when (k) {
             "ru" -> RU; "world" -> WORLD; "bridge" -> BRIDGE; "routed" -> ROUTED
+            "country-ru" -> country("RU")
             else -> if (CC.matches(k)) country(k) else null
         }
 
@@ -46,6 +54,8 @@ class Group private constructor(val key: String, private val titleKey: String, p
         fun forStatics(cfg: EngineConfig): List<Group> = all(cfg) + ROUTED
 
         fun isValidCountry(cc: String) = CC.matches(cc)
+
+        private fun countryLabel(cc: String): String = "${Links.flag(cc)} ${cc.uppercase()}"
     }
 }
 
@@ -103,9 +113,11 @@ data class EngineConfig(
     /** Xray config template for routed profiles; empty means the built-in one. */
     val routedTemplate: String = "",
 ) {
+    fun homeCode(): String = homeCountry.trim().uppercase().takeIf { Group.isValidCountry(it) } ?: "RU"
+
     /** Country codes for the separate lists: valid, not the home country, no repeats, at most three. */
     fun countryLists(): List<String> = subsetCountries.map { it.trim().uppercase() }
-        .filter { Group.isValidCountry(it) && it != homeCountry.trim().uppercase() }.distinct().take(3)
+        .filter { Group.isValidCountry(it) && it != homeCode() }.distinct().take(3)
 }
 
 /** Result for one server (own entries included). */
@@ -117,13 +129,16 @@ data class ServerResult(
     val exitIp: String? = null,
     val ms: Int? = null,
     val entryIp: String? = null,
-    val entryRu: Boolean? = null,
+    val entryHome: Boolean? = null,
     val error: String? = null,
     val isStatic: Boolean = false,
     /** What the IP-check services reported (can differ when the server routes traffic split by destination). */
     val checkerCountry: String? = null,
     val checkerIp: String? = null,
 ) {
+    /** Kept as a source-compatible alias; this now means entry in the configured home country. */
+    @Deprecated("Use entryHome")
+    val entryRu: Boolean? get() = entryHome
     /** Sites and "checkers" see different countries: the server uses split routing. */
     val split: Boolean get() = country != null && checkerCountry != null && country != checkerCountry
 }
@@ -137,4 +152,5 @@ data class RunResult(
     val all: List<ServerResult>,
     val filesWritten: Boolean,
     val error: String? = null,
+    val homeCountry: String? = null,
 )

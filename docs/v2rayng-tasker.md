@@ -178,9 +178,11 @@ The "Away" task:
 4. Send Intent: Action `com.v2ray.ang.action.service`, Extra `key:5`, Package `com.v2ray.ang`, Target Broadcast Receiver. This restarts with the profile that is now selected.
 5. Check (optional): Wait Until `%V2rayProfile eq ru`, for 10 s at most (recipe 6), or a trace (recipe 5).
 
-The "Home" task is the same, but in step 2 the profile is "⚖ all routed (N)" from Subsplit routed. Paste it into v2rayNG with the "JSON" button through the clipboard import: a profile from a subscription gets a new GUID on every update.
+For the "Home" task, pick the desired profile from Subsplit routed. To bind it to a Tasker action, import its JSON from the clipboard into a manual group in v2rayNG. That copy has a fixed GUID and fixed contents. A profile from an auto-updated subscription gets a new GUID.
 
 If the restart does not work (Android below 13, or v2rayNG changed the command): plugin "off" → Wait 2 s → plugin "on" with the profile you need. A separate "Start Default" after that is not needed and only adds a race.
+
+**Option for two auto-updated profiles (source checked, device verification pending).** The standard and `-fdroid` APKs from the v2rayNG release can be installed together because they use different package names. Leave the "Home" profile selected in one app and "Away" in the other. Enable subscription auto-update in each app and launch each VPN manually once to grant Android permission. In Tasker, stop the previous VPN and start **Default** through the plugin for the other build. Test both directions after refreshing the subscriptions, with the screen locked. This relies on v2rayNG keeping the intended profile selected on refresh, so check the selection after a refresh that changes the server list.
 
 **3. Different rules on different Wi-Fi networks (for example, without "to LAN" but with the ge rules)**
 

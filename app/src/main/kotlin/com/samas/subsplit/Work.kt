@@ -154,7 +154,7 @@ class RunWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
             putExtra("checked", res?.checked ?: 0)
             putExtra("reason", reason)                                            // manual / schedule / wifi_lost / tasker
             putExtra(Scheduler.REQUEST_ID, requestId)                              // echo of the RUN command
-            counts.forEach { (g, n) -> putExtra("list_${g.key}", n) }              // list_ru, list_world, list_ge, …
+            counts.forEach { (g, n) -> putExtra("list_${g.key.replace('-', '_')}", n) }
             putExtra("lists", counts.keys.joinToString(",") { it.key })
             putExtra("finished", res?.finishedAt ?: System.currentTimeMillis())
         })

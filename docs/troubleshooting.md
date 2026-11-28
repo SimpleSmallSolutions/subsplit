@@ -26,8 +26,9 @@ Start with the log: Lists tab → "Log". It says what was downloaded, what was s
 | v2rayNG cannot update a Subsplit subscription | "Subscription server" is off | Turn it on on the Lists tab |
 | The subscription stopped updating after a change | The key was changed, or the country of the list was changed: the address is different now | Add the subscription again with "To v2rayNG" |
 | "To v2rayNG" only copies the address | v2rayNG was not found on the phone | Add the copied address in v2rayNG by hand |
-| `balancer balancer-main not found` | Custom profiles were put into a v2rayNG policy group | Use the "⚖ all routed" profile instead of a policy group |
+| `balancer balancer-main not found` | Custom profiles were put into a v2rayNG policy group | Start the desired Custom profile directly. For a policy group, select an ordinary subscription with server links |
 | A profile with rules does not start | The rules use `malware`, `phishing` or `cryptominers`, and the geo files are not Chocolate4U | Switch the geo files source, see [Geo data](routing.md#geo-data) |
+| Tasker no longer selects a Custom profile after a subscription update | v2rayNG recreated the profile and the Tasker action still points to its old GUID | The v2rayNG plugin cannot select an auto-updated Custom profile by name |
 | A warning on the Rules tab that a tag has no own servers | The group named in the rule has no own servers | Add own servers to that group on the Own tab, or change the tag |
 | Per-app rules do nothing | They work only in Xray tun mode | Switch the mode in v2rayNG |
 

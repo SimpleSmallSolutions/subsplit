@@ -80,27 +80,23 @@ class RoutingTest {
         assertEquals(4, Regex(u).findAll(r.json).count())
     }
 
-    /** Several servers in routed: the shared profile with the proxy balancer comes first. */
-    @Test fun combinedProfile() {
-        val st = statics().map { if (it.link.contains("vps.example.ge")) it.copy(groups = it.groups + Group.ROUTED) else it }
-        val set = RuleSet(name = "Home", rules = Rules.parseV2rayNg(userRules))       // no "everything else" outbound
-        val r = RoutedBuilder.build(st, set, "")
-        assertEquals(3, r.count)
-        val c = JSONArray(r.json).getJSONObject(0)
-        assertEquals("⚖ all routed (2)", c.getString("remarks"))
-        val t = tags(c)
-        assertTrue(t.containsAll(listOf("proxy#1", "proxy#2"))); assertFalse("proxy" in t)
-        val bals = c.getJSONObject("routing").getJSONArray("balancers")
-        assertTrue((0 until bals.length()).any { bals.getJSONObject(it).getString("tag") == "proxy" })
-        val sel = c.getJSONObject("observatory").getJSONArray("subjectSelector")
-        assertTrue((0 until sel.length()).map { sel.getString(it) }.containsAll(listOf("proxy#", "ge#")))
-        val rules = rulesOf(c)
-        // an explicit "everything else" rule → balancer, DNS goes through it too; not a single outboundTag=proxy
-        assertEquals("proxy", rules.last().getString("balancerTag")); assertEquals("tcp,udp", rules.last().getString("network"))
-        assertFalse(rules.any { it.optString("outboundTag") == "proxy" })
-        assertEquals("proxy", rules.first { it.optJSONArray("domain")?.getString(0) == "domain:whoer.net" }.getString("balancerTag"))
-        // single-server profiles are unchanged
-        assertEquals("proxy", tags(JSONArray(r.json).getJSONObject(1)).first())
+    @Test fun routedBuildsOneProfilePerServer() {
+        val st = statics().map {
+            if (it.link.contains("vps.example.ge")) it.copy(groups = it.groups + Group.ROUTED) else it
+        }
+        val set = RuleSet(name = "Home", rules = Rules.parseV2rayNg(userRules))
+        val result = RoutedBuilder.build(st, set, "")
+        val profiles = JSONArray(result.json)
+
+        assertEquals(2, result.count)
+        assertEquals(result.count, profiles.length())
+        val configs = (0 until profiles.length()).map { profiles.getJSONObject(it) }
+        assertEquals(listOf("GE home · Home", "GE vps · Home"), configs.map { it.getString("remarks") })
+        for (config in configs) {
+            val outbounds = tags(config)
+            assertEquals("proxy", outbounds.first())
+            assertFalse(outbounds.any { it.startsWith("proxy#") })
+        }
     }
 
     @Test fun unknownTagFallsBack() {

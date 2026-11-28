@@ -199,7 +199,7 @@ private fun ListRulesSection(vm: AppViewModel, cfg: AppConfig) {
         if (cfg.engine.ruleSets.isEmpty()) Text(tr(R.string.list_rules_need_set), fontSize = 13.sp)
         else Group.all(cfg.engine).forEach { g ->
             val cur = cfg.engine.listRuleSets[g.key].takeIf { id -> cfg.engine.ruleSets.any { it.id == id } }
-            Text(g.title, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+            Text(g.title(cfg.engine.homeCode()), fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FilterChip(selected = cur == null, label = { Text(tr(R.string.chip_none)) },
                     onClick = { vm.update { it.copy(engine = it.engine.copy(listRuleSets = it.engine.listRuleSets - g.key)) } })
