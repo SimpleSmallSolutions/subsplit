@@ -2,7 +2,7 @@
 <resources>
     <string name="hwid_enable">Send HWID and client headers</string>
     <string name="hwid_generate">Generate new ID</string>
-    <string name="hwid_hint">HWID is saved per source and included in backups, even when disabled. A new ID may use another device slot with your provider. For NETZ choose the INCY User-Agent.</string>
+    <string name="hwid_hint">Enable HWID for subscriptions that require device registration. Backups include the ID even when sending is off. A new ID may use another device slot.</string>
 
     <string name="hint_user_agent_edit">Choose a preset, then edit User-Agent above as new client versions are released. The saved value applies to this source.</string>
     <string name="app_name" translatable="false">Subsplit</string>
@@ -196,6 +196,10 @@
     <string name="chip_none">none</string>
     <string name="routed_built">✓ profiles built: %1$d</string>
     <string name="routed_help">Every server of the group is a v2rayNG Custom profile with these rules; the routing of v2rayNG itself is not applied to it. A v2rayNG policy group cannot be built from such profiles: Custom profiles are not included in it (the \"balancer-main not found\" error). Tags in the rules (ru, ge, …) are Subsplit groups: their own servers are baked in as outbounds (several become a least-ping balancer). Updating a subscription gives the profile a new GUID. A manual JSON import gives Tasker a stable reference to a copy with fixed contents.</string>
+    <string name="btn_add_preset">Add %1$s</string>
+    <string name="err_preset_load">Could not load the %1$s rule set</string>
+    <string name="routed_combined">Create ⚖ all routed</string>
+    <string name="routed_combined_hint">Adds a profile that picks a server by latency when the group has at least two servers.</string>
     <string name="sec_list_rules">Rules for lists</string>
     <string name="list_rules_help">A list with a set gets a second list \"&lt;name&gt;-r\": the same servers as Custom profiles with the rules baked in (the %1$d fastest plus the \"⚖ best &lt;list&gt;\" profile). The ordinary list stays. The buttons of the new list are on the Lists tab.</string>
     <string name="list_rules_need_set">Create a rule set first.</string>

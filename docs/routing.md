@@ -14,6 +14,8 @@ The Rules tab builds profiles with routing rules baked in: for your own servers 
 - **The routed group.** An own server with the `routed` group (the Own tab) is served as the
   `routed.txt` list: a JSON array of Xray Custom profiles with the rules of the chosen set baked in.
   Subsplit creates one profile per server. v2rayNG uses the routing rules from each profile.
+  Turn on **Create ⚖ all routed** to add a profile that selects a server by latency.
+  The switch is off by default. The combined profile appears when at least two servers are available.
   A v2rayNG policy group cannot be built from Custom profiles: v2rayNG does not include them in a
   group, and the connection fails with `balancer balancer-main not found`.
 - **Tags** in the rules: `proxy` is the server itself, plus `direct` and `block`; any other name is a
@@ -34,6 +36,17 @@ The Rules tab builds profiles with routing rules baked in: for your own servers 
   copy the JSON (the "JSON" button) and paste it into v2rayNG from the clipboard: the GUID then stays the same.
 - Per-app rules (`process`) work only in Xray tun mode, as in v2rayNG itself.
 - Tasker: the DONE event gains `%list_routed`.
+
+## Recommended ru_default rule set
+
+[`ru_default.json`](../presets/ru_default.json) is a rule set for keeping the VPN on in Russia.
+Russian sites matched by the rules connect directly. Other traffic uses the VPN by default.
+Use it when local sites work best over your direct connection and other traffic should go through
+the selected VPN server.
+
+In Subsplit, open **Rules → Rule sets → Add ru_default**. Review the rules, save your copy, and
+assign it to `routed` or to a list. You can also import the file contents in v2rayNG with
+“Import rules from clipboard”. This replaces the rules currently configured in the client.
 
 ## Geo data
 

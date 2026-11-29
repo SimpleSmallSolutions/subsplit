@@ -23,6 +23,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -96,19 +98,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _listRouted = kotlinx.coroutines.flow.MutableStateFlow<Map<String, RoutedInfo>>(emptyMap())
     /** Outcome of building <list>-r.txt, by list key. */
     val listRouted: StateFlow<Map<String, RoutedInfo>> = _listRouted
+    private val routedBuildMutex = Mutex()
 
     /** Rebuilds routed.txt from the current settings (without checking the servers). */
     fun rebuildRouted() {
-        val c = Store.get(ctx)
         viewModelScope.launch(Dispatchers.IO) {
-            val log = ArrayList<String>()
-            val eng = Engine("", Store.workDir(ctx), { log += it })
-            val r = runCatching { eng.writeRouted(c.statics, c.engine) }
-            _listRouted.value = runCatching { eng.writeListRouted(c.statics, c.engine) }.getOrDefault(emptyMap())
-                .mapValues { (_, v) -> RoutedInfo(v?.count ?: 0, v?.warnings ?: emptyList(), if (v == null) ctx.getString(R.string.list_empty_run) else null) }
-            _routed.value = r.fold({ res -> RoutedInfo(res?.count ?: 0, res?.warnings ?: emptyList(),
-                if (res == null) log.lastOrNull()?.removePrefix("routed: ") else null) },
-                { RoutedInfo(0, emptyList(), it.message) })
+            routedBuildMutex.withLock {
+                val c = Store.get(ctx)
+                val log = ArrayList<String>()
+                val eng = Engine("", Store.workDir(ctx), { log += it })
+                val r = runCatching { eng.writeRouted(c.statics, c.engine) }
+                _listRouted.value = runCatching { eng.writeListRouted(c.statics, c.engine) }.getOrDefault(emptyMap())
+                    .mapValues { (_, v) -> RoutedInfo(v?.count ?: 0, v?.warnings ?: emptyList(), if (v == null) ctx.getString(R.string.list_empty_run) else null) }
+                _routed.value = r.fold({ res -> RoutedInfo(res?.count ?: 0, res?.warnings ?: emptyList(),
+                    if (res == null) log.lastOrNull()?.removePrefix("routed: ") else null) },
+                    { RoutedInfo(0, emptyList(), it.message) })
+            }
         }
     }
 
@@ -123,7 +128,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val old = Store.get(ctx)
         val n = Store.update(ctx, f)
         if (old.statics != n.statics || old.engine.ruleSets != n.engine.ruleSets ||
-            old.engine.routedRuleSetId != n.engine.routedRuleSetId || old.engine.listRuleSets != n.engine.listRuleSets || old.engine.subsetCountries != n.engine.subsetCountries || old.engine.routedTemplate != n.engine.routedTemplate) rebuildRouted()
+            old.engine.routedRuleSetId != n.engine.routedRuleSetId ||
+            old.engine.routedCombinedProfile != n.engine.routedCombinedProfile ||
+            old.engine.listRuleSets != n.engine.listRuleSets || old.engine.subsetCountries != n.engine.subsetCountries ||
+            old.engine.routedTemplate != n.engine.routedTemplate) rebuildRouted()
         if (old.scheduleHours != n.scheduleHours) Scheduler.apply(ctx, n)
         if (old.keepServer != n.keepServer || old.serverPort != n.serverPort ||
             old.wifiLossCheck != n.wifiLossCheck || old.wifiLossDelayMin != n.wifiLossDelayMin ||

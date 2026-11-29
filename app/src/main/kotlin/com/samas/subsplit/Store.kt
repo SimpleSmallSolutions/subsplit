@@ -83,6 +83,7 @@ object Store {
                 .put("fetchTimeoutSec", e.fetchTimeoutSec).put("geoUrls", jarr(e.geoUrls)).put("exitUrls", jarr(e.exitUrls))
                 .put("entryCidrUrl", e.entryCidrUrl).put("excludeProtocols", jarr(e.excludeProtocols))
                 .put("ruleSets", jarr(e.ruleSets.map(Rules::setToJson))).put("routedRuleSetId", e.routedRuleSetId)
+                .put("routedCombinedProfile", e.routedCombinedProfile)
                 .put("listRuleSets", JSONObject(e.listRuleSets))
                 .put("routedTemplate", e.routedTemplate))
             .put("sources", jarr(c.sources.map {
@@ -137,6 +138,7 @@ object Store {
                 ruleSets = e.optJSONArray("ruleSets")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map(Rules::setFromJson) }
                     ?: emptyList(),
                 routedRuleSetId = e.optString("routedRuleSetId", ""),
+                routedCombinedProfile = e.optBoolean("routedCombinedProfile", de.routedCombinedProfile),
                 listRuleSets = e.optJSONObject("listRuleSets")?.let { o -> o.keys().asSequence().associateWith { o.optString(it) } } ?: emptyMap(),
                 routedTemplate = e.optString("routedTemplate", ""),
             ),

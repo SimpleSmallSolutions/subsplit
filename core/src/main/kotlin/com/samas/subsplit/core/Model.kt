@@ -110,6 +110,8 @@ data class EngineConfig(
     val ruleSets: List<RuleSet> = emptyList(),
     /** Rule set id for [Group.ROUTED]; empty means routed.txt is not created. */
     val routedRuleSetId: String = "",
+    /** Add one least-ping profile to routed.txt when at least two own servers are available. */
+    val routedCombinedProfile: Boolean = false,
     /** Rule sets for ordinary lists: list key (ge, world, ru, bridge…) → set id; produces <key>-r.txt. */
     val listRuleSets: Map<String, String> = emptyMap(),
     /** Xray config template for routed profiles; empty means the built-in one. */

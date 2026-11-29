@@ -2,7 +2,7 @@
 <resources>
     <string name="hwid_enable">Отправлять HWID и заголовки клиента</string>
     <string name="hwid_generate">Сгенерировать новый ID</string>
-    <string name="hwid_hint">HWID хранится для каждой подписки и входит в бэкап, даже если отправка отключена. Новый ID может занять ещё одно место устройства у провайдера. Для NETZ выберите User-Agent INCY.</string>
+    <string name="hwid_hint">Включите HWID, если провайдер привязывает подписку к устройству. ID сохраняется в бэкапе даже при отключённой отправке. Новый ID может занять ещё одно место устройства.</string>
 
     <string name="hint_user_agent_edit">Выберите вариант и при выходе новых версий клиента измените User-Agent в поле выше. Сохранённая строка применяется к этой подписке.</string>
     <string name="tab_lists">Списки</string>
@@ -195,6 +195,10 @@
     <string name="chip_none">нет</string>
     <string name="routed_built">✓ собрано профилей: %1$d</string>
     <string name="routed_help">Каждый сервер группы — Custom-профиль v2rayNG с этими правилами; маршрутизация приложения к нему не применяется. Группу политик v2rayNG из таких профилей не собрать — Custom-профили в неё не входят (ошибка «balancer-main not found»). Теги в правилах (ru, ge, …) — группы Subsplit: их свои серверы вшиваются выходами (несколько — балансировщик по пингу). Из подписки профиль получает новый GUID после обновления. Ручной импорт JSON сохраняет привязку Tasker к этой копии, её содержимое фиксируется на момент импорта.</string>
+    <string name="btn_add_preset">Добавить %1$s</string>
+    <string name="err_preset_load">Не удалось загрузить набор %1$s</string>
+    <string name="routed_combined">Создавать ⚖ all routed</string>
+    <string name="routed_combined_hint">Добавляет общий профиль с выбором сервера по задержке, когда в группе есть хотя бы два сервера.</string>
     <string name="sec_list_rules">Правила для списков</string>
     <string name="list_rules_help">Списку с набором добавляется второй список «&lt;имя&gt;-r» — те же серверы Custom-профилями с вшитыми правилами (первые %1$d по скорости и профиль «⚖ best &lt;список&gt;»). Обычный список остаётся. Кнопки нового списка — на вкладке «Списки».</string>
     <string name="list_rules_need_set">Сначала создайте набор правил.</string>

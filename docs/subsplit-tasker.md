@@ -84,7 +84,7 @@ Variables of the DONE event:
 | `%finished` | End time, milliseconds since 1970 | `1763200045123` |
 
 - DONE arrives after **any** check: manual, scheduled, after a Wi-Fi loss and from Tasker. If you need the reply to your own command, filter by `%request_id` or `%reason`.
-- There is no `bridge` list when the list of Russian networks could not be obtained, and no country list when the country is not set. Tasker then shows the variable name instead of a number. Guard with the `%list_ge Is Set` condition.
+- If the home country network list could not be loaded, the `bridge` count includes only servers assigned by hand. A separate country's count is sent when the country is configured. Use `%list_ge Is Set` before comparing it.
 - `%success` arrives as a boolean and looks like the word `true` or `false` in Tasker: compare with `%success ~ true`.
 - The text in `%error` follows the phone language (English or Russian), so do not match on it.
 

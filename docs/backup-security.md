@@ -23,7 +23,7 @@ The Android system backup and device-to-device transfer are disabled for Subspli
   in the pop-up preview or in keyboards).
 - Subscriptions over `http://` (without TLS) are highlighted with a warning; responses larger than 20 MB are dropped.
 - **Battery:** all configs are tested with a single Xray run (on an error the culprit is found by
-  bisection), the screen refreshes the status only while it is visible, the list of Russian networks
+  bisection), the screen refreshes the status only while it is visible, the home country network list
   is downloaded at most once in 20 hours, and the check after a Wi-Fi loss runs at most once in
   30 minutes. The subscription server uses no CPU while idle (it waits for a connection).
 - The build script verifies the SHA-256 of the downloaded Xray against the `.dgst` file of the release.

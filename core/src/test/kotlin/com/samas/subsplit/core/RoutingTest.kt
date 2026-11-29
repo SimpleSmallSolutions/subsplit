@@ -97,6 +97,28 @@ class RoutingTest {
             assertEquals("proxy", outbounds.first())
             assertFalse(outbounds.any { it.startsWith("proxy#") })
         }
+        val combined = RoutedBuilder.build(st, set, "", includeCombined = true)
+        val withCombined = JSONArray(combined.json)
+        assertEquals(3, combined.count)
+        val first = withCombined.getJSONObject(0)
+        assertEquals("⚖ all routed (2)", first.getString("remarks"))
+        assertEquals(listOf("proxy#1", "proxy#2"), tags(first).filter { it.startsWith("proxy#") })
+        assertEquals(configs.map { it.getString("remarks") },
+            (1 until withCombined.length()).map { withCombined.getJSONObject(it).getString("remarks") })
+        assertEquals(1, RoutedBuilder.build(statics(), set, "", includeCombined = true).count)
+    }
+
+    @Test fun recommendedPresetBuildsWithDirectAndVpnRules() {
+        val set = Rules.ruDefault()
+        assertEquals("ru_default", set.name)
+        assertTrue(set.rules.all { it.enabled && it.hasMatcher && it.outboundTag in Rules.BUILTIN })
+        assertEquals(Rules.PROXY, set.rules.first { "domain:2ip.ru" in it.domain }.outboundTag)
+        assertEquals(Rules.DIRECT, set.rules.first { "domain:ru" in it.domain }.outboundTag)
+        assertEquals(Rules.PROXY, set.rules.last().outboundTag)
+        assertEquals("tcp,udp", set.rules.last().network)
+        val result = RoutedBuilder.build(statics(), set, "")
+        assertEquals(1, result.count)
+        assertTrue(result.warnings.isEmpty())
     }
 
     @Test fun unknownTagFallsBack() {

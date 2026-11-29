@@ -3,11 +3,10 @@
 subsplit: collects proxy subscriptions, checks the real exit country of every
 server through Xray and builds these subscriptions (base64 lists of links):
 
-  ru     servers that exit in Russia
-  world  servers that exit outside Russia
+  ru     servers that exit in the configured home country
+  world  servers that exit outside the home country
   <cc>   up to three lists by exit country (subset_countries, e.g. ge, kz)
-  bridge a subset of world whose entry (the server address) is in Russia:
-         you connect to a Russian IP and exit abroad
+  bridge a subset of world whose entry address is in the home country
 
 Requirements: Python 3.11+ and the Xray-core binary. No third-party modules.
 Usage:  subsplit.py -c /etc/subsplit/config.toml [--dry-run] [-v]
@@ -18,6 +17,8 @@ import argparse
 import base64
 import bisect
 import fcntl
+import gzip
+import hashlib
 import ipaddress
 import json
 import logging
@@ -48,13 +49,12 @@ DEFAULT_GEO_URLS = [
     "https://ipwho.is/",
 ]
 # Cloudflare trace on ordinary sites decides the exit country.
-# Servers with split routing send checkers out through Russia and sites abroad.
+# A server with split routing can show different exits for sites and IP checkers.
 DEFAULT_EXIT_URLS = [
     "https://www.cloudflare.com/cdn-cgi/trace",
     "https://chatgpt.com/cdn-cgi/trace",
 ]
-# Russian networks (the same source Loyalsoldier builds geoip:ru from)
-DEFAULT_ENTRY_CIDR_URL = "https://raw.githubusercontent.com/Loyalsoldier/geoip/release/text/ru.txt"
+DEFAULT_ENTRY_CIDR_URL = "https://raw.githubusercontent.com/Loyalsoldier/geoip/release/text/{cc}.txt"
 q = urllib.parse.quote
 
 
@@ -74,7 +74,7 @@ class Server:
     ms: int | None = None
     error: str | None = None
     entry_ip: str | None = None
-    entry_ru: bool | None = None
+    entry_home: bool | None = None
     check_cc: str | None = None          # what the IP-check services see
     check_ip: str | None = None
 
@@ -380,13 +380,22 @@ def relabel(link: str, name: str) -> str:
 # ---------------------------------------------------------------- collecting
 
 MAX_FETCH = 20_000_000          # a huge response must not eat the memory
-CIDR_TTL = 20 * 3600            # the list of Russian networks is refreshed at most once in 20 hours
+CIDR_TTL = 20 * 3600            # a network list is refreshed at most once in 20 hours
 
 
-def fetch(url: str, ua: str, timeout: int) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": ua, "Accept": "*/*"})
+def fetch(url: str, ua: str, timeout: int, headers: dict | None = None) -> str:
+    req = urllib.request.Request(url, headers={"User-Agent": ua, "Accept": "*/*", "Accept-Encoding": "gzip"})
+    for name, value in (headers or {}).items():
+        # Device IDs and other custom headers are sent only to the configured URL.
+        if not isinstance(value, str) or "\r" in value or "\n" in value:
+            raise ValueError("subscription headers must contain single-line strings")
+        req.add_unredirected_header(name, value)
     with urllib.request.urlopen(req, timeout=timeout) as r:
-        data = r.read(MAX_FETCH + 1)
+        if r.headers.get("Content-Encoding", "").lower() == "gzip":
+            with gzip.GzipFile(fileobj=r) as decoded:
+                data = decoded.read(MAX_FETCH + 1)
+        else:
+            data = r.read(MAX_FETCH + 1)
     if len(data) > MAX_FETCH:
         raise ValueError(f"response is larger than {MAX_FETCH // 1_000_000} MB")
     return data.decode("utf-8", "replace")
@@ -404,7 +413,8 @@ def collect(cfg: dict, state: Path) -> list[Server]:
             if src.get("file"):                      # subscription content from a local file
                 text = Path(src["file"]).read_text(encoding="utf-8")
             else:
-                text = fetch(src["url"], src.get("user_agent", "v2rayNG/1.10.30"), cfg.get("fetch_timeout", 30))
+                text = fetch(src["url"], src.get("user_agent", "v2rayNG/1.10.30"),
+                             cfg.get("fetch_timeout", 30), src.get("headers"))
             links = links_from_payload(text)
             if not links:
                 raise ValueError("empty response")
@@ -444,7 +454,7 @@ def collect(cfg: dict, state: Path) -> list[Server]:
     return servers
 
 
-# ------------------------------------------------------------ entry in Russia
+# ------------------------------------------------------------ entry in the home country
 
 class CidrSet:
     """Fast "is the IP in the network list" check (binary search over ranges)."""
@@ -476,23 +486,27 @@ class CidrSet:
         return i >= 0 and int(a) <= ends[i]
 
 
-def load_entry_cidrs(cfg: dict, state: Path) -> CidrSet | None:
-    url = cfg.get("entry_cidr_url", DEFAULT_ENTRY_CIDR_URL)
-    cache = state / "entry_cidrs.txt"
+def load_entry_cidrs(cfg: dict, state: Path, home: str) -> CidrSet | None:
+    template = cfg.get("entry_cidr_url", DEFAULT_ENTRY_CIDR_URL)
+    if template == DEFAULT_ENTRY_CIDR_URL.replace("{cc}", "ru"):
+        template = DEFAULT_ENTRY_CIDR_URL
+    url = template.replace("{cc}", home.lower())
+    cache_key = hashlib.sha256(url.encode()).hexdigest()[:16]
+    cache = state / f"entry_cidrs_{home.lower()}_{cache_key}.txt"
     if cache.exists() and time.time() - cache.stat().st_mtime < CIDR_TTL:
         return CidrSet(cache.read_text().splitlines())
     try:
         txt = fetch(url, "curl/8.5.0", 60)
         cs = CidrSet(txt.splitlines())
-        if cs.size < 1000:
-            raise ValueError(f"suspiciously short list ({cs.size})")
+        if not cs.size:
+            raise ValueError("empty network list")
         cache.write_text(txt)
         return cs
     except Exception as e:                                           # noqa: BLE001
         if cache.exists():
-            log.warning("the list of Russian networks was not downloaded (%s), using the cache", e)
+            log.warning("the home country network list was not downloaded (%s), using the cache", e)
             return CidrSet(cache.read_text().splitlines())
-        log.error("the list of Russian networks is unavailable (%s): the bridge group will not be built", e)
+        log.error("the home country network list is unavailable (%s): the bridge group will not be built", e)
         return None
 
 
@@ -515,7 +529,7 @@ def mark_entries(servers: list[Server], cidrs: CidrSet) -> None:
         ips = list(ex.map(lambda s: resolve(s.key[1]), servers))
     for s, ip in zip(servers, ips):
         s.entry_ip = ip
-        s.entry_ru = (ip in cidrs) if ip else None
+        s.entry_home = (ip in cidrs) if ip else None
 
 
 # ------------------------------------------------------------ checking
@@ -669,7 +683,7 @@ def country_lists(cfg: dict, home: str) -> list[str]:
     out: list[str] = []
     for cc in raw:
         cc = str(cc).strip().upper()
-        if len(cc) == 2 and cc.isalpha() and cc != home and cc not in out:
+        if len(cc) == 2 and cc.isascii() and cc.isalpha() and cc != home and cc not in out:
             out.append(cc)
     return out[:3]
 
@@ -677,7 +691,7 @@ def country_lists(cfg: dict, home: str) -> list[str]:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("-c", "--config", default="/etc/subsplit/config.toml")
-    ap.add_argument("--dry-run", action="store_true", help="only check and print the report, do not write files")
+    ap.add_argument("--dry-run", action="store_true", help="check and print the report without publishing lists")
     ap.add_argument("-v", "--verbose", action="store_true")
     a = ap.parse_args()
     logging.basicConfig(level=logging.DEBUG if a.verbose else logging.INFO,
@@ -685,6 +699,10 @@ def main() -> int:
 
     with open(a.config, "rb") as f:
         cfg = tomllib.load(f)
+    home = cfg.get("home_country", "RU").strip().upper()
+    if len(home) != 2 or not home.isascii() or not home.isalpha():
+        log.error("home_country must be a two-letter country code")
+        return 1
     state = Path(cfg.get("state_dir", "/var/lib/subsplit"))
     state.mkdir(parents=True, exist_ok=True, mode=0o700)
     lock = open(state / "lock", "w")
@@ -706,7 +724,7 @@ def main() -> int:
     servers = [s for s, e in zip(servers, errs) if not e]
     log.info("checking the exit through %d servers", len(servers))
     probe_all(cfg, servers)
-    cidrs = load_entry_cidrs(cfg, state)
+    cidrs = load_entry_cidrs(cfg, state, home)
     if cidrs:
         mark_entries(servers, cidrs)
 
@@ -714,13 +732,13 @@ def main() -> int:
     for s in servers:
         if not s.cc:
             log.info("  unreachable: %s \"%s\" (%s)", s.source, s.name, s.error)
-    home = cfg.get("home_country", "RU").strip().upper()
     groups = {"ru": [s for s in ok if s.cc == home],
               "world": [s for s in ok if s.cc != home]}
     for cc in country_lists(cfg, home):                    # up to three per-country lists: ge, kz, …
-        groups[cc.lower()] = [s for s in ok if s.cc == cc]
+        key = "country-ru" if cc == "RU" else cc.lower()
+        groups[key] = [s for s in ok if s.cc == cc]
     if cidrs:
-        groups["bridge"] = [s for s in ok if s.cc != home and s.entry_ru]
+        groups["bridge"] = [s for s in ok if s.cc != home and s.entry_home]
     splits = [s for s in ok if s.split]
     if splits:
         log.info("split routing (sites ≠ checkers): %s",
@@ -730,12 +748,13 @@ def main() -> int:
 
     report = [{"source": s.source, "name": s.name, "exit_country": s.cc, "exit_ip": s.exit_ip,
                "checker_country": s.check_cc, "checker_ip": s.check_ip, "split": s.split,
-               "entry_ip": s.entry_ip, "entry_ru": s.entry_ru, "ms": s.ms, "error": s.error}
+               "entry_ip": s.entry_ip, "entry_home": s.entry_home,
+               "entry_ru": s.entry_home if home == "RU" else None, "ms": s.ms, "error": s.error}
               for s in servers]
     (state / "status.json").write_text(json.dumps(report, ensure_ascii=False, indent=1))
     if a.dry_run:
         for s in ok:
-            entry = {True: "entry RU", False: "", None: "entry ?"}[s.entry_ru]
+            entry = {True: f"entry {home}", False: "", None: "entry ?"}[s.entry_home]
             chk = f"checkers {s.check_cc}" if s.split else ""
             print(f"{s.cc}  {s.ms:>5} ms  {entry:8s} {chk:10s} {s.source:10s} {s.name}")
         return 0
@@ -747,7 +766,9 @@ def main() -> int:
     out_dir = Path(cfg["out_dir"])
     out_dir.mkdir(parents=True, exist_ok=True)
     files = {g: f"{g}.txt" for g in groups}
-    files.update({k: v for k, v in cfg.get("outputs", {}).items() if k in ("ru", "world", "bridge")})
+    files.update({k: v for k, v in cfg.get("outputs", {}).items() if k in ("ru", "world", "bridge") and k in groups})
+    published_home = state / "published_home_country"
+    same_home = published_home.exists() and published_home.read_text().strip() == home
     # lists of countries that are no longer in the config are not served
     for f in out_dir.glob("*.txt"):
         if f.name not in files.values():
@@ -757,8 +778,10 @@ def main() -> int:
         links = [relabel(s.link, tmpl.format(flag=flag(s.cc), cc=s.cc, name=s.name, source=s.source, ms=s.ms,
                                              split=f" ⇄{s.check_cc}" if s.split else "", checker=s.check_cc or ""))
                  for s in members]
-        write_sub(out_dir / files[g], links, cfg.get("keep_previous_if_empty", True),
+        keep_previous = cfg.get("keep_previous_if_empty", True) and (g not in ("ru", "world", "bridge") or same_home)
+        write_sub(out_dir / files[g], links, keep_previous,
                   int(str(cfg.get("out_mode", "640")), 8))
+    published_home.write_text(home)
     return 0
 
 

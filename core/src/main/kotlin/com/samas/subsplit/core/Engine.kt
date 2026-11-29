@@ -461,7 +461,7 @@ class Engine(
             return null
         }
         return try {
-            val r = RoutedBuilder.build(statics, set, cfg.routedTemplate)
+            val r = RoutedBuilder.build(statics, set, cfg.routedTemplate, includeCombined = cfg.routedCombinedProfile)
             r.warnings.forEach { log("routed: $it") }
             val tmp = File(outDir, Group.ROUTED.file + ".tmp")
             tmp.writeText(r.json)

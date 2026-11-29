@@ -11,10 +11,10 @@ Start with the log: Lists tab → "Log". It says what was downloaded, what was s
 | The app closes right after start | Version 0.10.0, which crashed on every device | Install 0.10.1 or later |
 | A warning that traffic goes through the VPN; latencies look wrong | Subsplit is not excluded from the VPN | v2rayNG → Per-app proxy → Bypass mode → tick Subsplit |
 | "no server answered", the lists are left untouched | No network, or the VPN wraps the check | Check the network; exclude Subsplit from the VPN |
-| A subscription gives only "app not supported" stubs | The provider restricts clients by User-Agent | Edit the subscription and choose `Streisand` |
+| A subscription fails to load or contains only "app not supported" placeholders | The URL is outdated, the provider checks User-Agent, or it requires device registration | Check the URL, choose a compatible User-Agent and enable HWID if required. See [source setup](install.md#if-a-subscription-does-not-load) |
 | "the response is in Clash format" | The provider returned a Clash config for this User-Agent | Choose another User-Agent |
 | Some servers are skipped | Unsupported on purpose: kcp, shadowsocks with a plugin, hysteria2 with obfs, TLS without certificate verification, VLESS without encryption | Nothing; see [Limitations](lists.md#limitations) |
-| There is no `bridge` list | The list of Russian networks could not be downloaded and there is no cache | Check the network and the list URL in Settings |
+| The `bridge` list is empty | No servers match, or the home country network list could not be loaded | Check the log and the network list URL in Settings |
 | A country list is missing | The country field is empty or equals the home country | Settings → "Country 1/2/3" |
 | A check takes very long | Dead servers wait for the timeout | Settings → "Parallel checks" and "Request timeout, s" |
 | Checks or the service stop in the background | Battery optimization | Settings → "Turn off optimization" |

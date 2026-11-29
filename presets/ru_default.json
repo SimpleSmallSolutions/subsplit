@@ -1,0 +1,71 @@
+[
+  {
+    "remarks": "VPN exit checks",
+    "outboundTag": "proxy",
+    "enabled": true,
+    "domain": [
+      "domain:2ip.ru",
+      "domain:2ip.io",
+      "domain:checkip.amazonaws.com",
+      "domain:checkip.global.api.aws",
+      "domain:ifconfig.co",
+      "domain:ifconfig.io",
+      "domain:ifconfig.me",
+      "domain:ip.sb",
+      "domain:ipify.org",
+      "domain:ipapi.co"
+    ]
+  },
+  {
+    "remarks": "Local domains",
+    "outboundTag": "direct",
+    "enabled": true,
+    "domain": ["geosite:private"]
+  },
+  {
+    "remarks": "Local IP addresses",
+    "outboundTag": "direct",
+    "enabled": true,
+    "ip": ["geoip:private"]
+  },
+  {
+    "remarks": "Russian sites and their service domains",
+    "outboundTag": "direct",
+    "enabled": true,
+    "domain": [
+      "geosite:category-ru",
+      "domain:ru",
+      "domain:su",
+      "domain:xn--p1ai",
+      "domain:2gis.com",
+      "domain:avito.st",
+      "domain:cdek.global",
+      "domain:cdek.market",
+      "domain:emias.info",
+      "domain:ozonusercontent.com",
+      "domain:tbank-online.com",
+      "domain:userapi.com",
+      "domain:vk.com",
+      "domain:vk-apps.com",
+      "domain:vk-cdn.net",
+      "domain:vk-portal.net",
+      "domain:vkuseraudio.net",
+      "domain:vkuservideo.net",
+      "domain:yandex.com",
+      "domain:yandex.net",
+      "domain:yastatic.net"
+    ]
+  },
+  {
+    "remarks": "Russian IP addresses",
+    "outboundTag": "direct",
+    "enabled": true,
+    "ip": ["geoip:ru"]
+  },
+  {
+    "remarks": "Other traffic through VPN",
+    "outboundTag": "proxy",
+    "enabled": true,
+    "network": "tcp,udp"
+  }
+]

@@ -37,6 +37,12 @@ object Rules {
     const val PROXY = "proxy"; const val DIRECT = "direct"; const val BLOCK = "block"
     val BUILTIN = listOf(PROXY, DIRECT, BLOCK)
 
+    fun ruDefault(): RuleSet {
+        val json = checkNotNull(Rules::class.java.getResourceAsStream("/subsplit/presets/ru_default.json"))
+            .bufferedReader(Charsets.UTF_8).use { it.readText() }
+        return RuleSet(name = "ru_default", rules = parseV2rayNg(json))
+    }
+
     private fun strList(a: JSONArray?): List<String> =
         if (a == null) emptyList() else (0 until a.length()).mapNotNull { a.optString(it).trim().ifEmpty { null } }
 
@@ -186,7 +192,7 @@ object RoutedBuilder {
      * @param set the rule set
      * @param template template text; empty means [DEFAULT_TEMPLATE]
      */
-    fun build(statics: List<StaticEntry>, set: RuleSet, template: String): Result {
+    fun build(statics: List<StaticEntry>, set: RuleSet, template: String, includeCombined: Boolean = false): Result {
         val warn = LinkedHashSet<String>()
         val base = try { JSONObject(template.ifBlank { DEFAULT_TEMPLATE }) }
             catch (e: Exception) { throw IllegalArgumentException(Msg.t("tmpl.not_json", e.message)) }
@@ -195,6 +201,9 @@ object RoutedBuilder {
         }
         val routed = enabled.filter { Group.ROUTED in it.first.groups }.map { it.second }
         val out = JSONArray()
+        if (includeCombined && routed.size > 1) {
+            out.put(buildOne(routed, "⚖ all routed (${routed.size})", enabled, set, base, warn))
+        }
         for (p in routed) out.put(buildOne(listOf(p), "${p.name.ifEmpty { p.host }} · ${set.name}", enabled, set, base, warn))
         return Result(out.toString(2), out.length(), warn.toList())
     }

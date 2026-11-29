@@ -8,6 +8,12 @@ java {
 }
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
+tasks.processResources {
+    from(rootProject.layout.projectDirectory.file("presets/ru_default.json")) {
+        into("subsplit/presets")
+    }
+}
+
 dependencies {
     // On Android org.json is part of the platform, so it is not pulled into the runtime
     compileOnly("org.json:json:20250517")

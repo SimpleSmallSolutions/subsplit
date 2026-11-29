@@ -7,12 +7,12 @@ state_dir = "/var/lib/subsplit"                      # subscription cache, statu
 out_dir   = "/var/www/subsplit/CHANGE_ME_TOKEN"
 
 # Profile name template for the output subscriptions.
-# Fields: {flag} {cc} (exit country for sites), {split} (" ⇄RU" when the IP-check services
+# Fields: {flag} {cc} (exit country for sites), {split} (" ⇄<code>" when the IP-check services
 # see another country), {checker}, {name} (original name), {source}, {ms}
 name_template = "{flag} {cc}{split} | {name} | {source}"
 
 home_country     = "RU"   # "ru" = exit here; "world" = everything else
-# Up to three separate lists by exit country; the file is named after the code: ge.txt, kz.txt, …
+# Up to three separate lists by exit country. RU uses country-ru.txt if selected separately.
 subset_countries = ["GE"]
 
 # Do not check or publish servers of these protocols: vless, trojan, vmess, ss, hysteria2
@@ -27,13 +27,13 @@ fetch_timeout = 30
 # Exit country: Cloudflare trace on ordinary sites (tried in order until one answers)
 exit_urls = ["https://www.cloudflare.com/cdn-cgi/trace", "https://chatgpt.com/cdn-cgi/trace"]
 # Second measurement: what the IP-check services see. A different country means the server
-# uses split routing (checkers and Russian sites through Russia, the rest abroad).
+# can use different exits for different destinations.
 geo_urls = ["https://ipinfo.io/json", "https://api.ip.sb/geoip", "https://ipwho.is/"]
 
-# List of Russian networks for the bridge group (entry in Russia). Default: Loyalsoldier geoip ru.
-# entry_cidr_url = "https://raw.githubusercontent.com/Loyalsoldier/geoip/release/text/ru.txt"
+# Home country networks for bridge. {cc} is replaced with the lower-case home country code.
+# entry_cidr_url = "https://raw.githubusercontent.com/Loyalsoldier/geoip/release/text/{cc}.txt"
 
-# File names of the fixed lists (country lists are always <code>.txt)
+# File names of the fixed lists
 [outputs]
 ru     = "ru.txt"
 world  = "world.txt"
@@ -43,7 +43,9 @@ bridge = "bridge.txt"
 [[sources]]
 name = "provider1"
 url  = "https://PASTE_THE_URL"
-user_agent = "Streisand"          # if the provider returns stubs to v2rayNG/Happ
+user_agent = "v2rayNG/1.10.30"    # use a client supported by your provider
+# Optional extra request headers. Use the registered ID if the source requires one.
+# headers = { "x-hwid" = "DEVICE_ID", "X-Device-ID" = "DEVICE_ID" }
 
 [[sources]]
 name = "provider2"

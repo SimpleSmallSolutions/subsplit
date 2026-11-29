@@ -119,6 +119,10 @@ fun RulesScreen(vm: AppViewModel) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
                 Button({ editing = RuleSet() }) { Text(tr(R.string.btn_new)) }
                 OutlinedButton({
+                    runCatching { Rules.ruDefault() }.fold({ editing = it },
+                        { ctx.toast(ctx.getString(R.string.err_preset_load, "ru_default")) })
+                }) { Text(tr(R.string.btn_add_preset, "ru_default")) }
+                OutlinedButton({
                     val t = readClip()
                     runCatching { Rules.parseV2rayNg(t.orEmpty()) }.fold({ rules ->
                         val day = SimpleDateFormat("d MMM HH:mm", Locale.getDefault()).format(Date())
@@ -170,6 +174,13 @@ private fun RoutedSection(vm: AppViewModel, cfg: AppConfig) {
     Section(tr(R.string.sec_routed)) {
         Text(tr(R.string.routed_count, servers.size) + if (servers.isEmpty()) " — " + tr(R.string.routed_add_hint) else "",
             fontSize = 13.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(tr(R.string.routed_combined), Modifier.weight(1f), fontSize = 13.sp)
+            Switch(cfg.engine.routedCombinedProfile, onCheckedChange = { enabled ->
+                vm.update { it.copy(engine = it.engine.copy(routedCombinedProfile = enabled)) }
+            })
+        }
+        Text(tr(R.string.routed_combined_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
         Text(tr(R.string.label_rule_set), fontSize = 13.sp)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             FilterChip(selected = cfg.engine.routedRuleSetId.isEmpty(), label = { Text(tr(R.string.chip_none)) },

@@ -6,7 +6,7 @@ Subsplit connects to every server of your subscriptions through the bundled Xray
 
 | List | What is inside |
 | --- | --- |
-| `home` | exit in the home country|
+| `ru` | exit in the selected home country |
 | `world` | exit anywhere else |
 | `<code>` | up to three lists by exit country (Settings → "Country 1/2/3"), e.g. `ge`, `kz`; each is a subset of `world` |
 | `bridge` | the part of `world` whose server address (entry) is in the home country |
@@ -35,7 +35,7 @@ Settings → "Name template" sets how servers are named in the lists. Fields: `{
 - "Address" copies the address of the local subscription: `http://127.0.0.1:18080/<secret-key>/<list>.txt`. The local server ("Subscription server" on the Lists tab) has to be on.
 - "To v2rayNG" hands that address to v2rayNG through its `v2rayng://install-sub` link.
 - A country list is named after the country code, so changing the country changes the address.
-
+- The home list uses `ru.txt`. If `RU` is selected as an additional country, its separate list uses `country-ru.txt`. After changing the home country, run a check in Subsplit, then refresh the subscriptions in the client.
 
 ## Protocol filter
 
@@ -51,5 +51,4 @@ get into the lists. Own servers are not affected by the filter.
   home country's CIDR list. A provider may send different sites out through different
   countries; Subsplit sees the exit for cloudflare.com/chatgpt.com and for the IP-check services.
 - The minimum schedule interval in Android is 15 minutes. In Doze mode a run may be delayed.
-- The `Streisand` User-Agent for providers that restrict clients works around their restriction,
-  which may be against their terms of service.
+- If a source fails to load, see [User-Agent and HWID setup](install.md#if-a-subscription-does-not-load).
