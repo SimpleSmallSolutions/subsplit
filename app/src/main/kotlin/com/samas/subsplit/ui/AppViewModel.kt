@@ -40,7 +40,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * values they were started from: if those change underneath (a restore, another screen), the draft
      * is stale and the screen falls back to the saved values.
      */
-    val settingsDraft = androidx.compose.runtime.mutableStateOf<Pair<Draft, Draft>?>(null)
+    internal val settingsDraft = androidx.compose.runtime.mutableStateOf<Pair<Draft, Draft>?>(null)
 
     fun retryServer() = WatchService.sync(ctx)
 
