@@ -22,7 +22,7 @@
 
 ```bash
 echo "sdk.dir=$HOME/Android/Sdk" > local.properties
-scripts/fetch-xray.sh              # скачивает Xray для arm64-v8a и x86_64 в app/src/main/jniLibs
+scripts/fetch-xray.sh              # скачивает закреплённую версию Xray для arm64-v8a и x86_64 в app/src/main/jniLibs
 ./gradlew :core:test               # тесты ядра
 ./gradlew :app:assembleRelease     # подпись из keystore.properties, см. ниже
 ```
@@ -35,8 +35,17 @@ scripts/fetch-xray.sh              # скачивает Xray для arm64-v8a и
 `XRAY_BIN=/путь/к/xray E2E_BASE=http://127.0.0.9:8000 ./gradlew :core:test`
 или просто `XRAY_BIN=/путь/к/xray core/src/test/e2e/run.sh` (поднимает стенд сам).
 
-Сборка в GitHub Actions: `.github/workflows/build.yml`. Если заданы секреты `KEYSTORE_B64`,
-`KEYSTORE_PASSWORD`, `KEY_ALIAS` и `KEY_PASSWORD`, собирается подписанный release, иначе debug.
+Версия Xray: `scripts/fetch-xray.sh` скачивает версию, закреплённую в скрипте, и сверяет каждый
+архив с записанным там SHA-256, а не только с файлом `.dgst` из того же релиза (его подменили бы
+вместе с архивом). Чтобы перейти на новый Xray, запустите `scripts/fetch-xray.sh v<версия>`,
+проверьте сборку и перенесите напечатанные хеши и версию в скрипт.
+
+Сборка в GitHub Actions: `.github/workflows/build.yml`. Каждый пуш в `main` и каждый pull request
+запускают тесты, debug-сборку и lint и выкладывают debug APK. Подписанный release собирается только
+для тега `v*`, в отдельной задаче `release`, привязанной к окружению `release`, и только если заданы
+секреты `KEYSTORE_B64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` и `KEY_PASSWORD`. Храните эти секреты
+в окружении `release` и добавьте там правило защиты (обязательный проверяющий, только теги), чтобы
+пуш в ветку не мог получить APK, подписанный ключом релиза. Actions закреплены по хешам коммитов.
 
 Имя владельца GitHub не требует смены ключа подписи. У существующего сертификата
 могут оставаться старые поля владельца: смена сертификата нарушит совместимость

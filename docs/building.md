@@ -22,7 +22,7 @@ You need JDK 17 (as in CI) and the Android SDK (platform 36, build-tools 35.0.0)
 
 ```bash
 echo "sdk.dir=$HOME/Android/Sdk" > local.properties
-scripts/fetch-xray.sh              # downloads Xray for arm64-v8a and x86_64 into app/src/main/jniLibs
+scripts/fetch-xray.sh              # downloads the pinned Xray for arm64-v8a and x86_64 into app/src/main/jniLibs
 ./gradlew :core:test               # core tests
 ./gradlew :app:assembleRelease     # signed from keystore.properties, see below
 ```
@@ -35,8 +35,19 @@ End-to-end test of the core on a rig with local VLESS servers and mock geo servi
 `XRAY_BIN=/path/to/xray E2E_BASE=http://127.0.0.9:8000 ./gradlew :core:test`
 or simply `XRAY_BIN=/path/to/xray core/src/test/e2e/run.sh` (it brings the rig up itself).
 
-Build in GitHub Actions: `.github/workflows/build.yml`. If the secrets `KEYSTORE_B64`,
-`KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` are set, a signed release is built, otherwise a debug build.
+Xray version: `scripts/fetch-xray.sh` downloads the version pinned in the script and checks each
+archive against the SHA-256 recorded there, not only against the `.dgst` file of the same release
+(that file would be replaced together with the archive). To move to a new Xray, run
+`scripts/fetch-xray.sh v<version>`, test the build, then copy the printed hashes and the version
+into the script.
+
+Build in GitHub Actions: `.github/workflows/build.yml`. Every push to `main` and every pull request
+runs the tests, a debug build and lint, and uploads the debug APK. A signed release is built only
+for a `v*` tag, in a separate `release` job tied to the `release` environment, and only if the
+secrets `KEYSTORE_B64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` are set. Keep those
+secrets in the `release` environment and add a protection rule there (a required reviewer, tags
+only), so that a push to a branch cannot produce an APK signed with the release key. Actions are
+pinned to commit hashes.
 
 Renaming the GitHub owner does not require a new signing key. Existing certificate
 owner fields may retain the old name: changing the certificate breaks update
