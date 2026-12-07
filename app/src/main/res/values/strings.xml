@@ -138,7 +138,7 @@
     <string name="battery_hint">For the service and Tasker to work reliably, turn off battery optimization for Subsplit.</string>
     <string name="btn_battery">Turn off optimization</string>
     <string name="tasker_key">Key (optional)</string>
-    <string name="tasker_key_hint">If set, commands without the extra key:&lt;key&gt; are ignored, so other apps cannot send them. Saved with the Save button above.</string>
+    <string name="tasker_key_hint">If set, commands without the extra key:&lt;key&gt; are ignored, so other apps cannot send them.</string>
     <string name="tasker_intent">\"Send Intent\" action: Package com.samas.subsplit, Class com.samas.subsplit.TaskerReceiver, Target: Broadcast Receiver%1$s. Action:</string>
     <string name="tasker_extra_key">, Extra key:&lt;key&gt;</string>
     <string name="tasker_run">run a check</string>
@@ -248,4 +248,17 @@
     <string name="nothing_found">Nothing found</string>
     <string name="catalog_geo_hint">The tags are designed for the %1$s geo files.</string>
     <string name="btn_add_count">Add (%1$d)</string>
+    <string name="server_failed_title">Subscription server did not start</string>
+    <string name="server_failed_port">Port %1$d is taken by another app. v2rayNG gets no updates, and the app on that port could receive the subscription address with its key. Choose another port in Settings.</string>
+    <string name="server_failed_blocked">Android did not let the service start in the background (port %1$d). Open Subsplit or turn off battery optimization for it.</string>
+    <string name="server_failed_other">The server could not start on port %1$d.</string>
+    <string name="server_not_running">not running: v2rayNG gets no updates</string>
+    <string name="btn_retry">Retry</string>
+    <string name="tasker_key_empty_warn">No key: any app on the phone can start a check or turn the subscription server off.</string>
+    <string name="btn_generate_key">Generate key</string>
+    <string name="settings_unsaved">Unsaved changes</string>
+    <string name="field_pass_repeat">Repeat the password</string>
+    <string name="pass_mismatch">The passwords do not match.</string>
+    <string name="dlg_restore_confirm">Replace the current settings?</string>
+    <string name="restore_summary">The file holds %1$d subscriptions and %2$d own servers. Everything currently set up in the app will be replaced by it.</string>
 </resources>

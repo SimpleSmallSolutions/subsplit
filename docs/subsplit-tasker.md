@@ -43,7 +43,7 @@ A command is the **System → Send Intent** action. The important part is to fil
 
 - An extra is written as `name:value` with a colon. Tasker sends numbers and `true`/`false` not as a string but as a number or a boolean; Subsplit 0.6.1 accepts any type.
 - `%TIMEMS` is a built-in Tasker variable with the current time in milliseconds: a handy unique `request_id`.
-- The key is set in Settings → Tasker → "Key" and saved with the "Save" button. 12–16 random characters are enough.
+- The key is set in Settings → Tasker → "Key" and saved with the "Save" button in the bar that appears at the bottom; "Generate key" fills in a random one. A new install already has a key. 12–16 random characters are enough.
 - After installing or updating Subsplit you have to open it at least once: until then Android does not deliver intents to it.
 
 To test, press ▶ in the action editor. The "Checking servers…" notification should appear, and the Subsplit log should show "start reason: Tasker".
@@ -130,7 +130,7 @@ A profile with SERVER\_START as the entry task and SERVER\_STOP as the exit task
 
 The address of a list is copied in Subsplit with the "Address" button; it contains the secret key. Save it into the global `%SubsplitUrl`, then:
 
-1. HTTP Request: GET `%SubsplitUrl` (for example `http://127.0.0.1:18080/<key>/ge.txt`) → the response is in `%http_data`
+1. HTTP Request: GET `%SubsplitUrl` (for example `http://127.0.0.1:<port>/<key>/ge.txt`) → the response is in `%http_data`
 2. Variable Convert: `%http_data`, Base64 Decode, into `%links`
 3. Variable Split: `%links` on the newline → `%links(#)` = the number of servers, `%links(1)` = the first (fastest) one
 4. Then anything you like: Set Clipboard, sending to another device and so on.
@@ -150,7 +150,7 @@ am broadcast -a com.samas.subsplit.action.RUN -n com.samas.subsplit/.TaskerRecei
 - `--es` passes a string; the type does not matter to Subsplit, `--ei request_id 42` works too.
 - For SERVER\_START and SERVER\_STOP only the Action after `-a` changes.
 
-Reading a list from Termux: `curl -s http://127.0.0.1:18080/<key>/world.txt | base64 -d`.
+Reading a list from Termux: `curl -s http://127.0.0.1:<port>/<key>/world.txt | base64 -d`.
 
 ## Good to know
 

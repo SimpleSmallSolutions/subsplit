@@ -108,9 +108,14 @@ fun Context.copy(label: String, text: String) {
 
 fun Context.toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
 
-/** Adds a subscription to v2rayNG through its v2rayng://install-sub scheme. */
+/**
+ * Adds a subscription to v2rayNG through its v2rayng://install-sub scheme. The intent names the package:
+ * the URL carries the server token, and any app may declare the v2rayng scheme to receive it.
+ */
 fun Context.addToV2rayNg(url: String, name: String) {
     val uri = Uri.parse("v2rayng://install-sub?url=" + Uri.encode(url) + "#" + Uri.encode(name))
-    try { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+    try { startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage(V2RAYNG_PACKAGE)) }
     catch (e: Exception) { toast(getString(R.string.toast_v2rayng_missing)); copy(getString(R.string.clip_sub_url), url) }
 }
+
+private const val V2RAYNG_PACKAGE = "com.v2ray.ang"

@@ -33,6 +33,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     val config: StateFlow<AppConfig> = Store.flow(app)
 
+    val serverState: StateFlow<com.samas.subsplit.ServerState> = WatchService.state
+
+    /**
+     * Unsaved Settings fields, kept here so that switching tabs does not drop them. Paired with the saved
+     * values they were started from: if those change underneath (a restore, another screen), the draft
+     * is stale and the screen falls back to the saved values.
+     */
+    internal val settingsDraft = androidx.compose.runtime.mutableStateOf<Pair<Draft, Draft>?>(null)
+
+    fun retryServer() = WatchService.sync(ctx)
+
     data class Snapshot(val status: RunResult? = null, val log: String = "", val vpn: Boolean = false)
 
     val running: StateFlow<Boolean> = WorkManager.getInstance(app)
@@ -81,8 +92,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Restore: replaces all settings; the server key comes from the backup when it has one. */
-    fun importBackup(text: String, password: String?): Result<AppConfig> = runCatching {
-        val restored = Store.fromJson(Backup.unpack(text, password))
+    /** Reads a backup without applying it, so the screen can say what it is about to replace. */
+    fun previewBackup(text: String, password: String?): Result<AppConfig> = runCatching {
+        Store.fromJson(Backup.unpack(text, password))
+    }
+
+    fun applyBackup(restored: AppConfig): Result<AppConfig> = runCatching {
         update { cur -> if (restored.serverToken.length >= 16) restored else restored.copy(serverToken = cur.serverToken) }
         Scheduler.apply(ctx, Store.get(ctx))
         WatchService.sync(ctx)

@@ -18,6 +18,8 @@ import javax.crypto.spec.SecretKeySpec
  */
 object Backup {
     private const val ITER = 210_000
+    /** The count comes from the file: a crafted backup with a huge one would hang the restore. */
+    private val ITER_RANGE = 100_000..5_000_000
     private val rnd = SecureRandom()
 
     class WrongPassword : Exception(Msg.t("backup.wrong_password"))
@@ -49,9 +51,11 @@ object Backup {
         if (j.optInt("subsplit_backup") != 1) throw IllegalArgumentException(Msg.t("backup.not_backup"))
         if (!j.optBoolean("encrypted")) return j.getJSONObject("config")
         if (password.isNullOrEmpty()) throw NeedPassword()
+        val iter = j.optInt("iter", ITER)
+        if (iter !in ITER_RANGE) throw IllegalArgumentException(Msg.t("backup.not_backup"))
         try {
             val c = Cipher.getInstance("AES/GCM/NoPadding")
-            c.init(Cipher.DECRYPT_MODE, key(password.toCharArray(), Links.b64d(j.getString("salt")), j.optInt("iter", ITER)),
+            c.init(Cipher.DECRYPT_MODE, key(password.toCharArray(), Links.b64d(j.getString("salt")), iter),
                 GCMParameterSpec(128, Links.b64d(j.getString("iv"))))
             c.updateAAD("subsplit_backup:1".toByteArray())
             return JSONObject(String(c.doFinal(Links.b64d(j.getString("data"))), Charsets.UTF_8))

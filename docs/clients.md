@@ -10,7 +10,7 @@ Checked with Exclave 0.17.68 and Subsplit 0.10.1 on an Android 14 emulator again
 
 | What | Result | How it was checked |
 | --- | --- | --- |
-| Local subscription `http://127.0.0.1:18080/<token>/<list>.txt` | Works while Exclave is disconnected | Run |
+| Local subscription `http://127.0.0.1:<port>/<token>/<list>.txt` | Works while Exclave is disconnected | Run |
 | Links of every type Subsplit writes: VLESS (REALITY + Vision, REALITY + XHTTP, XHTTP with `extra`, gRPC, WebSocket over IPv6, HTTPUpgrade), Trojan, Shadowsocks, Shadowsocks 2022, Hysteria 2, VMess | All 11 test links imported | Run |
 | Connecting through VLESS REALITY + Vision and VLESS REALITY + XHTTP | The server accepted both | Run |
 | "Links" button, then "Import from clipboard" in Exclave | Same parser as the subscription | Source |

@@ -14,7 +14,22 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.samas.subsplit.core.LocalHttpServer
 import com.samas.subsplit.core.WifiDebouncer
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import java.io.File
+import java.net.BindException
+
+/**
+ * What the subscription server is actually doing, as opposed to what the settings ask for. The Lists
+ * screen shows this: "on" in the settings says nothing when the port is taken or Android refused to
+ * start the service, and v2rayNG then silently stops getting updates.
+ */
+sealed interface ServerState {
+    data object Stopped : ServerState
+    data class Running(val port: Int) : ServerState
+    data class Failed(val port: Int, val reason: Reason) : ServerState
+    enum class Reason { PORT_BUSY, START_BLOCKED, OTHER }
+}
 
 /**
  * The persistent service: (1) serves subscriptions on 127.0.0.1:<port>, (2) watches Wi-Fi:
@@ -44,10 +59,16 @@ class WatchService : Service() {
             if (server?.port != cfg.serverPort || serverToken != cfg.serverToken) {
                 server?.stop()
                 serverToken = cfg.serverToken
-                server = try { LocalHttpServer(cfg.serverPort, File(Store.workDir(this), "out"), cfg.serverToken).also { it.start() } }
-                catch (e: Exception) { Log.e(TAG, "server not started", e); null }
+                server = try {
+                    LocalHttpServer(cfg.serverPort, File(Store.workDir(this), "out"), cfg.serverToken).also { it.start() }
+                } catch (e: Exception) {
+                    Log.e(TAG, "server not started", e)
+                    failed(this, cfg.serverPort, if (e is BindException) ServerState.Reason.PORT_BUSY else ServerState.Reason.OTHER)
+                    null
+                }
+                server?.let { _state.value = ServerState.Running(it.port) }
             }
-        } else { server?.stop(); server = null }
+        } else { server?.stop(); server = null; _state.value = ServerState.Stopped }
 
         // Wi-Fi
         if (cfg.wifiLossCheck && netCb == null) registerWifiWatch()
@@ -83,6 +104,7 @@ class WatchService : Service() {
 
     override fun onDestroy() {
         server?.stop(); server = null
+        if (_state.value is ServerState.Running) _state.value = ServerState.Stopped
         unregisterWifiWatch()
         super.onDestroy()
     }
@@ -90,6 +112,24 @@ class WatchService : Service() {
     companion object {
         private const val TAG = "subsplit"
         private const val NOTIF_ID = 20
+        private const val NOTIF_SERVER_FAILED = 21
+
+        private val _state = MutableStateFlow<ServerState>(ServerState.Stopped)
+        val state: StateFlow<ServerState> = _state
+
+        /** Records the failure and says so in a notification: the app is usually closed when this happens. */
+        private fun failed(ctx: Context, port: Int, reason: ServerState.Reason) {
+            _state.value = ServerState.Failed(port, reason)
+            val text = ctx.getString(when (reason) {
+                ServerState.Reason.PORT_BUSY -> R.string.server_failed_port
+                ServerState.Reason.START_BLOCKED -> R.string.server_failed_blocked
+                ServerState.Reason.OTHER -> R.string.server_failed_other
+            }, port)
+            runCatching {
+                ctx.getSystemService(android.app.NotificationManager::class.java).notify(NOTIF_SERVER_FAILED,
+                    App.notification(ctx, App.CH_RESULT, ctx.getString(R.string.server_failed_title), text, false))
+            }
+        }
 
         /** Brings the service in line with the settings (start / re-read / stop). */
         fun sync(ctx: Context) {
@@ -97,10 +137,11 @@ class WatchService : Service() {
             val i = Intent(ctx, WatchService::class.java)
             try {
                 if (cfg.keepServer || cfg.wifiLossCheck) ContextCompat.startForegroundService(ctx, i)
-                else ctx.stopService(i)
+                else { ctx.stopService(i); _state.value = ServerState.Stopped }
             } catch (e: Exception) {
                 // Android 12+ forbids starting an FGS from the background without an exemption (README: battery optimization)
                 Log.w(TAG, "service not started: ${e.message}")
+                if (cfg.keepServer) failed(ctx, cfg.serverPort, ServerState.Reason.START_BLOCKED)
             }
         }
     }
