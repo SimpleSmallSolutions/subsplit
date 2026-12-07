@@ -77,7 +77,7 @@ v2rayNG decodes the `url` value **twice**. With single encoding the `+` characte
 Example for a Subsplit list (the key is yours, from the "Address" button):
 
 ```
-v2rayng://install-sub?url=http%3A%2F%2F127.0.0.1%3A18080%2F<key>%2Fworld.txt#Subsplit%20world
+v2rayng://install-sub?url=http%3A%2F%2F127.0.0.1%3A<port>%2F<key>%2Fworld.txt#Subsplit%20world
 ```
 
 **Sending from Tasker**: the **Send Intent** action:

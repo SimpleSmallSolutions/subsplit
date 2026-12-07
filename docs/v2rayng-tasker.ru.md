@@ -75,7 +75,7 @@ v2rayNG поддерживает плагины Tasker в формате Locale.
 Пример для списка Subsplit (ключ — ваш из кнопки «Адрес»):
 
 ```
-v2rayng://install-sub?url=http%3A%2F%2F127.0.0.1%3A18080%2F<ключ>%2Fworld.txt#Subsplit%20world
+v2rayng://install-sub?url=http%3A%2F%2F127.0.0.1%3A<порт>%2F<ключ>%2Fworld.txt#Subsplit%20world
 ```
 
 **Отправка из Tasker** — действие **Send Intent**:

@@ -32,7 +32,7 @@ Settings → "Name template" sets how servers are named in the lists. Fields: `{
 ## Getting a list into a client
 
 - "Links" copies all links of a list to the clipboard.
-- "Address" copies the address of the local subscription: `http://127.0.0.1:18080/<secret-key>/<list>.txt`. The local server ("Subscription server" on the Lists tab) has to be on.
+- "Address" copies the address of the local subscription: `http://127.0.0.1:<port>/<secret-key>/<list>.txt`. The local server ("Subscription server" on the Lists tab) has to be on; the port is shown there and set in Settings (a new install picks a random one). If the server could not start, the Lists tab says why and offers "Retry".
 - "To v2rayNG" hands that address to v2rayNG through its `v2rayng://install-sub` link.
 - A country list is named after the country code, so changing the country changes the address.
 - The home list uses `ru.txt`. If `RU` is selected as an additional country, its separate list uses `country-ru.txt`. After changing the home country, run a check in Subsplit, then refresh the subscriptions in the client.

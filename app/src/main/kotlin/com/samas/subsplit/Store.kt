@@ -32,6 +32,12 @@ data class AppConfig(
 fun newToken(): String = java.security.SecureRandom().let { r -> ByteArray(16).also(r::nextBytes) }
     .joinToString("") { "%02x".format(it) }
 
+/**
+ * Port for a new install. A fixed port shared by every install is a port another app can bind first:
+ * v2rayNG would then hand it the subscription URL together with the token.
+ */
+fun newServerPort(): Int = 20000 + java.security.SecureRandom().nextInt(40000)
+
 /** App settings in filesDir/config.json plus a StateFlow for the UI. */
 object Store {
     private val lock = Any()
@@ -59,7 +65,11 @@ object Store {
 
     private fun load(ctx: Context): AppConfig {
         val f = file(ctx)
-        val c = if (!f.exists()) AppConfig() else try { fromJson(JSONObject(f.readText())) } catch (e: Exception) { AppConfig() }
+        // A new install gets its own port and a Tasker key, so the exported receiver is not open to every
+        // app by default. Existing settings keep theirs: changing them would silently break the user's
+        // v2rayNG subscriptions and Tasker tasks.
+        val c = if (!f.exists()) AppConfig(serverPort = newServerPort(), taskerKey = newToken())
+            else try { fromJson(JSONObject(f.readText())) } catch (e: Exception) { AppConfig() }
         if (c.serverToken.length >= 16) return c
         return c.copy(serverToken = newToken()).also { save(ctx, it) }
     }

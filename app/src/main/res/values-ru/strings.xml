@@ -137,7 +137,7 @@
     <string name="battery_hint">Чтобы служба и Tasker работали надёжно, отключите для Subsplit оптимизацию батареи.</string>
     <string name="btn_battery">Отключить оптимизацию</string>
     <string name="tasker_key">Ключ (необязательно)</string>
-    <string name="tasker_key_hint">Если задан, команды без extra key:&lt;ключ&gt; игнорируются — чужие приложения не смогут их отправить. Сохраняется кнопкой «Сохранить» выше.</string>
+    <string name="tasker_key_hint">Если задан, команды без extra key:&lt;ключ&gt; игнорируются — чужие приложения не смогут их отправить.</string>
     <string name="tasker_intent">Действие «Send Intent»: Package com.samas.subsplit, Class com.samas.subsplit.TaskerReceiver, Target: Broadcast Receiver%1$s. Action:</string>
     <string name="tasker_extra_key">, Extra key:&lt;ключ&gt;</string>
     <string name="tasker_run">проверить</string>
@@ -247,4 +247,17 @@
     <string name="nothing_found">Ничего не найдено</string>
     <string name="catalog_geo_hint">Теги рассчитаны на геофайлы %1$s.</string>
     <string name="btn_add_count">Добавить (%1$d)</string>
+    <string name="server_failed_title">Сервер подписок не запустился</string>
+    <string name="server_failed_port">Порт %1$d занят другим приложением. v2rayNG не получает обновлений, а приложение на этом порту может получить адрес подписки вместе с ключом. Выберите другой порт в настройках.</string>
+    <string name="server_failed_blocked">Android не дал запустить службу в фоне (порт %1$d). Откройте Subsplit или отключите для него оптимизацию батареи.</string>
+    <string name="server_failed_other">Сервер не удалось запустить на порту %1$d.</string>
+    <string name="server_not_running">не работает: v2rayNG не получает обновлений</string>
+    <string name="btn_retry">Повторить</string>
+    <string name="tasker_key_empty_warn">Ключ не задан: любое приложение на телефоне может запустить проверку или выключить сервер подписок.</string>
+    <string name="btn_generate_key">Создать ключ</string>
+    <string name="settings_unsaved">Есть несохранённые изменения</string>
+    <string name="field_pass_repeat">Повторите пароль</string>
+    <string name="pass_mismatch">Пароли не совпадают.</string>
+    <string name="dlg_restore_confirm">Заменить текущие настройки?</string>
+    <string name="restore_summary">В файле подписок: %1$d, своих серверов: %2$d. Всё, что сейчас настроено в приложении, будет заменено им.</string>
 </resources>

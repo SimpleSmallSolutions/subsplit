@@ -10,7 +10,7 @@ Subsplit рассчитан на v2rayNG, но его списки — обыч�
 
 | Что | Результат | Как проверено |
 | --- | --- | --- |
-| Локальная подписка `http://127.0.0.1:18080/<токен>/<список>.txt` | Работает, пока Exclave отключён | Запуск |
+| Локальная подписка `http://127.0.0.1:<порт>/<токен>/<список>.txt` | Работает, пока Exclave отключён | Запуск |
 | Ссылки всех типов, которые пишет Subsplit: VLESS (REALITY + Vision, REALITY + XHTTP, XHTTP с `extra`, gRPC, WebSocket по IPv6, HTTPUpgrade), Trojan, Shadowsocks, Shadowsocks 2022, Hysteria 2, VMess | Импортированы все 11 тестовых ссылок | Запуск |
 | Подключение через VLESS REALITY + Vision и VLESS REALITY + XHTTP | Сервер принял оба | Запуск |
 | Кнопка «Ссылки», затем «Import from clipboard» в Exclave | Тот же разбор, что и у подписки | Исходники |

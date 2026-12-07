@@ -121,10 +121,28 @@ fun ListsScreen(vm: AppViewModel) {
         }
 
         Section(tr(R.string.sec_server)) {
+            // The setting says what was asked for; serverState says what the service actually managed.
+            val server by vm.serverState.collectAsStateWithLifecycle()
+            // Only a recorded failure counts as down: Stopped with the switch on is the moment before the
+            // service has started, and showing an error there would flash on every launch.
+            val up = server !is com.samas.subsplit.ServerState.Failed
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (cfg.keepServer) tr(R.string.server_on, cfg.serverPort) else tr(R.string.server_off),
-                    Modifier.weight(1f), fontSize = 13.sp)
+                Text(when {
+                    !cfg.keepServer -> tr(R.string.server_off)
+                    up -> tr(R.string.server_on, cfg.serverPort)
+                    else -> "✗ " + tr(R.string.server_not_running)
+                }, Modifier.weight(1f), fontSize = 13.sp, color = if (cfg.keepServer && !up) MaterialTheme.colorScheme.error else androidx.compose.ui.graphics.Color.Unspecified)
                 Switch(checked = cfg.keepServer, onCheckedChange = { v -> vm.update { it.copy(keepServer = v) } })
+            }
+            if (cfg.keepServer && !up) {
+                (server as? com.samas.subsplit.ServerState.Failed)?.let { f ->
+                    Text(tr(when (f.reason) {
+                        com.samas.subsplit.ServerState.Reason.PORT_BUSY -> R.string.server_failed_port
+                        com.samas.subsplit.ServerState.Reason.START_BLOCKED -> R.string.server_failed_blocked
+                        com.samas.subsplit.ServerState.Reason.OTHER -> R.string.server_failed_other
+                    }, f.port), fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
+                }
+                OutlinedButton({ vm.retryServer() }) { Text(tr(R.string.btn_retry)) }
             }
         }
 
@@ -189,6 +207,7 @@ private fun ServerRow(s: ServerResult, homeCountry: String?) {
 fun SourcesScreen(vm: AppViewModel) {
     val cfg by vm.config.collectAsStateWithLifecycle()
     var edit by remember { mutableStateOf<Pair<Int, Source>?>(null) }
+    var deleting by remember { mutableStateOf<Pair<Int, Source>?>(null) }
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             if (cfg.sources.isEmpty()) Text(tr(R.string.sources_empty), pad)
@@ -208,13 +227,22 @@ fun SourcesScreen(vm: AppViewModel) {
                         }
                         Switch(s.enabled, { v -> vm.update { c -> c.copy(sources = c.sources.mapIndexed { j, x -> if (j == i) x.copy(enabled = v) else x }) } })
                         IconButton({ edit = i to s }) { Icon(Icons.Filled.Edit, tr(R.string.cd_edit)) }
-                        IconButton({ vm.update { c -> c.copy(sources = c.sources.filterIndexed { j, _ -> j != i }) } }) { Icon(Icons.Filled.Delete, tr(R.string.cd_delete)) }
+                        IconButton({ deleting = i to s }) { Icon(Icons.Filled.Delete, tr(R.string.cd_delete)) }
                     }
                 }
             }
             Spacer(Modifier.height(80.dp))
         }
         FloatingActionButton({ edit = -1 to Source("", "") }, Modifier.align(Alignment.BottomEnd).padding(16.dp)) { Icon(Icons.Filled.Add, tr(R.string.cd_add)) }
+    }
+    // One tap on the bin used to delete at once, right next to the edit pencil, taking the URL with it.
+    deleting?.let { (i, src) ->
+        AlertDialog(onDismissRequest = { deleting = null }, title = { Text(tr(R.string.dlg_delete_set, src.name)) },
+            confirmButton = { TextButton({
+                vm.update { c -> c.copy(sources = c.sources.filterIndexed { j, x -> !(j == i && x == src) }) }
+                deleting = null
+            }) { Text(tr(R.string.btn_delete)) } },
+            dismissButton = { TextButton({ deleting = null }) { Text(tr(R.string.btn_cancel)) } })
     }
     edit?.let { (idx, src) ->
         SourceDialog(src, onDismiss = { edit = null }) { s ->
@@ -323,6 +351,7 @@ private fun SourceDialog(init: Source, onDismiss: () -> Unit, onSave: (Source) -
 fun StaticsScreen(vm: AppViewModel) {
     val cfg by vm.config.collectAsStateWithLifecycle()
     var edit by remember { mutableStateOf<Pair<Int, StaticEntry>?>(null) }
+    var deleting by remember { mutableStateOf<Pair<Int, StaticEntry>?>(null) }
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Text(tr(R.string.statics_hint), pad, fontSize = 13.sp,
@@ -339,13 +368,22 @@ fun StaticsScreen(vm: AppViewModel) {
                         }
                         Switch(s.enabled, { v -> vm.update { c -> c.copy(statics = c.statics.mapIndexed { j, x -> if (j == i) x.copy(enabled = v) else x }) } })
                         IconButton({ edit = i to s }) { Icon(Icons.Filled.Edit, tr(R.string.cd_edit)) }
-                        IconButton({ vm.update { c -> c.copy(statics = c.statics.filterIndexed { j, _ -> j != i }) } }) { Icon(Icons.Filled.Delete, tr(R.string.cd_delete)) }
+                        IconButton({ deleting = i to s }) { Icon(Icons.Filled.Delete, tr(R.string.cd_delete)) }
                     }
                 }
             }
             Spacer(Modifier.height(80.dp))
         }
         FloatingActionButton({ edit = -1 to StaticEntry("") }, Modifier.align(Alignment.BottomEnd).padding(16.dp)) { Icon(Icons.Filled.Add, tr(R.string.cd_add)) }
+    }
+    deleting?.let { (i, e) ->
+        AlertDialog(onDismissRequest = { deleting = null },
+            title = { Text(tr(R.string.dlg_delete_set, Links.nameOf(e.link).ifEmpty { tr(R.string.no_name) })) },
+            confirmButton = { TextButton({
+                vm.update { c -> c.copy(statics = c.statics.filterIndexed { j, x -> !(j == i && x == e) }) }
+                deleting = null
+            }) { Text(tr(R.string.btn_delete)) } },
+            dismissButton = { TextButton({ deleting = null }) { Text(tr(R.string.btn_cancel)) } })
     }
     edit?.let { (idx, e) ->
         StaticDialog(e, Group.forStatics(cfg.engine), cfg.engine.homeCode(), onDismiss = { edit = null }) { list ->
@@ -414,8 +452,16 @@ private fun StaticDialog(init: StaticEntry, lists: List<Group>, homeCountry: Str
 fun SettingsScreen(vm: AppViewModel) {
     val ctx = LocalContext.current
     val cfg by vm.config.collectAsStateWithLifecycle()
-    var d by remember(cfg) { mutableStateOf(Draft.of(cfg)) }
+    // Switches and chips on this screen apply at once; text fields wait for Save. The draft used to be
+    // rebuilt from every settings change, so flipping a switch silently threw away what had been typed.
+    // Now it lives in the ViewModel (it survives switching tabs) and is dropped only when the saved
+    // values it started from change underneath it.
+    val saved = Draft.of(cfg)
+    val d = vm.settingsDraft.value?.takeIf { it.first == saved }?.second ?: saved
+    fun set(n: Draft) { vm.settingsDraft.value = saved to n }
+    val dirty = d != saved
 
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Section(tr(R.string.sec_autocheck)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -428,12 +474,12 @@ fun SettingsScreen(vm: AppViewModel) {
                 Text(tr(R.string.set_wifi_check), Modifier.weight(1f))
                 Switch(cfg.wifiLossCheck, { v -> vm.update { it.copy(wifiLossCheck = v) } })
             }
-            NumField(tr(R.string.set_wifi_delay), d.wifiDelay) { d = d.copy(wifiDelay = it) }
+            NumField(tr(R.string.set_wifi_delay), d.wifiDelay) { set(d.copy(wifiDelay = it)) }
             Text(tr(R.string.set_wifi_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
         }
 
         Section(tr(R.string.sec_server)) {
-            NumField(tr(R.string.set_port), d.port) { d = d.copy(port = it) }
+            NumField(tr(R.string.set_port), d.port) { set(d.copy(port = it)) }
             Text(tr(R.string.set_key_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
             var confirm by remember { mutableStateOf(false) }
             OutlinedButton({ confirm = true }) { Text(tr(R.string.btn_change_key)) }
@@ -459,15 +505,15 @@ fun SettingsScreen(vm: AppViewModel) {
         }
 
         Section(tr(R.string.sec_groups)) {
-            OutlinedTextField(d.template, { d = d.copy(template = it) }, label = { Text(tr(R.string.set_template)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(d.template, { set(d.copy(template = it)) }, label = { Text(tr(R.string.set_template)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Text(tr(R.string.set_template_hint),
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
-            OutlinedTextField(d.home, { d = d.copy(home = it.uppercase().filter { c -> c in 'A'..'Z' }.take(2)) },
+            OutlinedTextField(d.home, { set(d.copy(home = it.uppercase().filter { c -> c in 'A'..'Z' }.take(2))) },
                 label = { Text(tr(R.string.set_home)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Text(tr(R.string.set_countries_hint), fontSize = 13.sp)
             Row {
                 listOf(0, 1, 2).forEach { i ->
-                    OutlinedTextField(d.subsets[i], { v -> d = d.copy(subsets = d.subsets.toMutableList().also { it[i] = v.uppercase().filter(Char::isLetter).take(2) }) },
+                    OutlinedTextField(d.subsets[i], { v -> set(d.copy(subsets = d.subsets.toMutableList().also { it[i] = v.uppercase().filter(Char::isLetter).take(2) })) },
                         label = { Text(tr(R.string.set_country_n, i + 1)) }, singleLine = true, modifier = Modifier.weight(1f))
                     if (i < 2) Spacer(Modifier.width(8.dp))
                 }
@@ -477,20 +523,14 @@ fun SettingsScreen(vm: AppViewModel) {
         }
 
         Section(tr(R.string.sec_check)) {
-            NumField(tr(R.string.set_workers), d.workers) { d = d.copy(workers = it) }
-            NumField(tr(R.string.set_timeout), d.timeout) { d = d.copy(timeout = it) }
-            OutlinedTextField(d.exit, { d = d.copy(exit = it) }, label = { Text(tr(R.string.set_exit_urls)) }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(d.geo, { d = d.copy(geo = it) }, label = { Text(tr(R.string.set_geo_urls)) }, modifier = Modifier.fillMaxWidth())
+            NumField(tr(R.string.set_workers), d.workers) { set(d.copy(workers = it)) }
+            NumField(tr(R.string.set_timeout), d.timeout) { set(d.copy(timeout = it)) }
+            OutlinedTextField(d.exit, { set(d.copy(exit = it)) }, label = { Text(tr(R.string.set_exit_urls)) }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(d.geo, { set(d.copy(geo = it)) }, label = { Text(tr(R.string.set_geo_urls)) }, modifier = Modifier.fillMaxWidth())
             Text(tr(R.string.set_exit_hint),
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
-            OutlinedTextField(d.cidr, { d = d.copy(cidr = it.trim()) }, label = { Text(tr(R.string.set_cidr)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(d.cidr, { set(d.copy(cidr = it.trim())) }, label = { Text(tr(R.string.set_cidr)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Text(tr(R.string.set_cidr_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
-        }
-
-        FlowRow(pad, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button({ vm.update { d.apply(it) }; ctx.toast(ctx.getString(R.string.toast_saved)) },
-                enabled = Group.isValidCountry(d.home)) { Text(tr(R.string.btn_save)) }
-            OutlinedButton({ d = Draft.of(cfg) }) { Text(tr(R.string.btn_revert)) }
         }
 
         Section(tr(R.string.sec_background)) {
@@ -505,10 +545,12 @@ fun SettingsScreen(vm: AppViewModel) {
         BackupSection(vm)
 
         Section("Tasker") {
-            OutlinedTextField(d.taskerKey, { d = d.copy(taskerKey = it.trim()) }, label = { Text(tr(R.string.tasker_key)) },
+            OutlinedTextField(d.taskerKey, { set(d.copy(taskerKey = it.trim())) }, label = { Text(tr(R.string.tasker_key)) },
                 singleLine = true, modifier = Modifier.fillMaxWidth())
             Text(tr(R.string.tasker_key_hint),
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
+            if (cfg.taskerKey.isEmpty()) Text("⚠ " + tr(R.string.tasker_key_empty_warn), fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
+            if (d.taskerKey.isEmpty()) OutlinedButton({ set(d.copy(taskerKey = com.samas.subsplit.newToken())) }) { Text(tr(R.string.btn_generate_key)) }
             Text(tr(R.string.tasker_intent, if (cfg.taskerKey.isNotEmpty()) tr(R.string.tasker_extra_key) else ""), fontSize = 13.sp)
             listOf("com.samas.subsplit.action.RUN — " + tr(R.string.tasker_run), "com.samas.subsplit.action.SERVER_START", "com.samas.subsplit.action.SERVER_STOP").forEach {
                 Text(it, fontFamily = FontFamily.Monospace, fontSize = 11.sp, modifier = Modifier.clickable { ctx.copy("action", it.substringBefore(' ')) })
@@ -518,11 +560,26 @@ fun SettingsScreen(vm: AppViewModel) {
                 fontSize = 13.sp)
         }
         AboutSection()
-        Spacer(Modifier.height(16.dp))
+        // room for the save bar, so it never covers the last field
+        Spacer(Modifier.height(if (dirty) 96.dp else 16.dp))
+    }
+
+    // Pinned to the bottom and shown only while something is unsaved: the old Save button sat in the
+    // middle of the page, below some fields and above others (the Tasker key was easy to type and lose).
+    if (dirty) androidx.compose.material3.Surface(Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+        tonalElevation = 3.dp, shadowElevation = 6.dp) {
+        Row(pad, verticalAlignment = Alignment.CenterVertically) {
+            Text(tr(R.string.settings_unsaved), Modifier.weight(1f), fontSize = 13.sp)
+            OutlinedButton({ vm.settingsDraft.value = null }) { Text(tr(R.string.btn_revert)) }
+            Spacer(Modifier.width(8.dp))
+            Button({ vm.update { d.apply(it) }; vm.settingsDraft.value = null; ctx.toast(ctx.getString(R.string.toast_saved)) },
+                enabled = Group.isValidCountry(d.home)) { Text(tr(R.string.btn_save)) }
+        }
+    }
     }
 }
 
-private data class Draft(val wifiDelay: String, val port: String, val template: String, val home: String, val subsets: List<String>,
+internal data class Draft(val wifiDelay: String, val port: String, val template: String, val home: String, val subsets: List<String>,
                          val workers: String, val timeout: String, val geo: String, val exit: String, val cidr: String,
                          val taskerKey: String) {
     fun apply(c: AppConfig): AppConfig = c.copy(
@@ -562,6 +619,9 @@ private fun BackupSection(vm: AppViewModel) {
     var pendingExport by remember { mutableStateOf<String?>(null) }   // the password chosen for the export
     var restoreText by remember { mutableStateOf<String?>(null) }     // the file is encrypted, so the password is asked for
     var restorePass by remember { mutableStateOf("") }
+    var exportRepeat by remember { mutableStateOf("") }
+    // A backup is applied only after the person has seen what it holds: it replaces everything.
+    var pendingRestore by remember { mutableStateOf<AppConfig?>(null) }
 
     val createDoc = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -569,7 +629,7 @@ private fun BackupSection(vm: AppViewModel) {
         pendingExport = null
     }
     fun restore(text: String, pass: String?) {
-        vm.importBackup(text, pass).fold({ ctx.toast(ctx.getString(R.string.toast_restored)); restoreText = null; restorePass = "" }, {
+        vm.previewBackup(text, pass).fold({ pendingRestore = it; restoreText = null; restorePass = "" }, {
             when (it) {
                 is com.samas.subsplit.core.Backup.NeedPassword -> restoreText = text
                 else -> ctx.toast(ctx.getString(R.string.result_error, it.message))
@@ -585,7 +645,7 @@ private fun BackupSection(vm: AppViewModel) {
         Text(tr(R.string.backup_hint),
             fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton({ exportPass = "" }) { Text(tr(R.string.btn_backup_save)) }
+            OutlinedButton({ exportPass = ""; exportRepeat = "" }) { Text(tr(R.string.btn_backup_save)) }
             OutlinedButton({ openDoc.launch(arrayOf("application/json", "application/octet-stream", "text/plain", "*/*")) }) { Text(tr(R.string.btn_backup_restore)) }
         }
     }
@@ -598,11 +658,18 @@ private fun BackupSection(vm: AppViewModel) {
                     OutlinedTextField(pass, { exportPass = it }, label = { Text(tr(R.string.field_pass_optional)) }, singleLine = true,
                         visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
-                    if (pass.isEmpty()) Text(tr(R.string.backup_plain_warn), fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
+                    // Typed blind and only once, a typo made the backup impossible to open.
+                    if (pass.isNotEmpty()) OutlinedTextField(exportRepeat, { exportRepeat = it }, label = { Text(tr(R.string.field_pass_repeat)) },
+                        singleLine = true, isError = exportRepeat.isNotEmpty() && exportRepeat != pass,
+                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+                    if (pass.isNotEmpty() && exportRepeat.isNotEmpty() && exportRepeat != pass)
+                        Text(tr(R.string.pass_mismatch), fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
+                    if (pass.isEmpty()) Text("⚠ " + tr(R.string.backup_plain_warn), fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
                 }
             },
             confirmButton = {
-                TextButton({
+                TextButton(enabled = pass.isEmpty() || exportRepeat == pass, onClick = {
                     pendingExport = pass.ifEmpty { null }; exportPass = null
                     val day = SimpleDateFormat("yyyyMMdd-HHmm", Locale.ROOT).format(Date())
                     createDoc.launch("subsplit-$day.json")
@@ -624,6 +691,18 @@ private fun BackupSection(vm: AppViewModel) {
             },
             confirmButton = { TextButton({ restore(text, restorePass) }, enabled = restorePass.isNotEmpty()) { Text(tr(R.string.btn_restore)) } },
             dismissButton = { TextButton({ restoreText = null; restorePass = "" }) { Text(tr(R.string.btn_cancel)) } })
+    }
+
+    pendingRestore?.let { restored ->
+        AlertDialog(onDismissRequest = { pendingRestore = null },
+            title = { Text(tr(R.string.dlg_restore_confirm)) },
+            text = { Text(tr(R.string.restore_summary, restored.sources.size, restored.statics.size)) },
+            confirmButton = { TextButton({
+                pendingRestore = null
+                vm.applyBackup(restored).fold({ ctx.toast(ctx.getString(R.string.toast_restored)) },
+                    { ctx.toast(ctx.getString(R.string.result_error, it.message)) })
+            }) { Text(tr(R.string.btn_restore)) } },
+            dismissButton = { TextButton({ pendingRestore = null }) { Text(tr(R.string.btn_cancel)) } })
     }
 }
 

@@ -78,6 +78,9 @@ class ServerTest {
         assertEquals(true, runCatching { Backup.unpack(enc, null) }.exceptionOrNull() is Backup.NeedPassword)
         val tampered = org.json.JSONObject(enc).apply { put("data", Links.b64e(Links.b64d(getString("data")).also { it[3] = (it[3] + 1).toByte() })) }.toString()
         assertEquals(true, runCatching { Backup.unpack(tampered, "pässwörd-123") }.exceptionOrNull() is Backup.WrongPassword)
+        // the iteration count comes from the file: a huge one must be refused before PBKDF2 runs
+        val heavy = org.json.JSONObject(enc).put("iter", 2_000_000_000).toString()
+        assertEquals(true, runCatching { Backup.unpack(heavy, "pässwörd-123") }.exceptionOrNull() is IllegalArgumentException)
     }
 
     /** Batch check: the one "bad" config is found by bisection, the rest pass. */
