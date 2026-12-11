@@ -9,7 +9,8 @@ import android.content.Intent
  *   com.samas.subsplit.action.RUN           start a check
  *   com.samas.subsplit.action.SERVER_START  turn the subscription server on
  *   com.samas.subsplit.action.SERVER_STOP   turn the subscription server off
- * Optional extras: key:<Tasker key>, request_id:<anything> (echoed back in STARTED/DONE).
+ * Extras: key:<Tasker key> (required: with no key set in the app every command is rejected),
+ * request_id:<anything> (echoed back in STARTED/DONE).
  * When a check starts: com.samas.subsplit.action.STARTED (reason, request_id);
  * when it ends: com.samas.subsplit.action.DONE (success, error, working, checked, reason, request_id,
  * list_ru, list_world, list_bridge, list_<country code>…, lists, finished).
@@ -20,11 +21,14 @@ private fun Intent.extraString(name: String): String? = extras?.get(name)?.toStr
 
 class TaskerReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
-        // The receiver is open to every app; the key (when set) stops strangers from triggering checks
+        // The receiver is exported: with no key set, every app on the phone could trigger checks and
+        // toggle the server, so an unset key rejects everything (fail closed); the UI banner leads
+        // the user to create one
         val key = Store.get(ctx).taskerKey
-        if (key.isNotEmpty() && !java.security.MessageDigest.isEqual(
+        if (key.isEmpty() || !java.security.MessageDigest.isEqual(
                 key.toByteArray(), (intent.extraString("key") ?: "").toByteArray())) {
-            android.util.Log.w("subsplit", "Tasker: wrong key, command ${intent.action} rejected")
+            val why = if (key.isEmpty()) "no key set" else "wrong key"
+            android.util.Log.w("subsplit", "Tasker: $why, command ${intent.action} rejected")
             return
         }
         when (intent.action) {

@@ -96,10 +96,20 @@ fun ListsScreen(vm: AppViewModel) {
     val log = snap.log
     val running by vm.running.collectAsStateWithLifecycle()
     val wifiPending by vm.wifiPending.collectAsStateWithLifecycle()
+    val configReset by vm.configReset.collectAsStateWithLifecycle()
     var showLog by remember { mutableStateOf(false) }
     val base = cfg.serverBase
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        // A corrupted config was rebuilt: say what was lost and that the address and Tasker key are new
+        if (configReset) Row(pad, verticalAlignment = Alignment.CenterVertically) {
+            Text("⚠ " + tr(R.string.config_reset_warn), Modifier.weight(1f), fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.error)
+            TextButton({ vm.dismissConfigReset() }) { Text(tr(R.string.btn_got_it)) }
+        }
+        // The receiver is fail closed: without a key every Tasker command is rejected
+        if (cfg.taskerKey.isEmpty()) Text("⚠ " + tr(R.string.tasker_key_empty_warn), pad,
+            fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
         Section(tr(R.string.sec_check)) {
             val fmt = SimpleDateFormat("d MMM HH:mm", Locale.getDefault())
             Text(st?.let { tr(R.string.check_last, fmt.format(Date(it.finishedAt)), it.working, it.checked) } ?: tr(R.string.check_never))
@@ -480,6 +490,10 @@ fun SettingsScreen(vm: AppViewModel) {
 
         Section(tr(R.string.sec_server)) {
             NumField(tr(R.string.set_port), d.port) { set(d.copy(port = it)) }
+            // like changing the key, saving with a different port breaks the addresses already added
+            val portDraft = d.port.toIntOrNull()
+            if (portDraft != null && portDraft != cfg.serverPort)
+                Text("⚠ " + tr(R.string.port_change_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
             Text(tr(R.string.set_key_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
             var confirm by remember { mutableStateOf(false) }
             OutlinedButton({ confirm = true }) { Text(tr(R.string.btn_change_key)) }
@@ -696,7 +710,15 @@ private fun BackupSection(vm: AppViewModel) {
     pendingRestore?.let { restored ->
         AlertDialog(onDismissRequest = { pendingRestore = null },
             title = { Text(tr(R.string.dlg_restore_confirm)) },
-            text = { Text(tr(R.string.restore_summary, restored.sources.size, restored.statics.size)) },
+            text = {
+                Column {
+                    Text(tr(R.string.restore_summary, restored.sources.size, restored.statics.size))
+                    // applyBackup takes the server key from the backup when it has one, so the address changes
+                    if (restored.serverToken.length >= 16)
+                        Text("⚠ " + tr(R.string.restore_token_warn), fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.error)
+                }
+            },
             confirmButton = { TextButton({
                 pendingRestore = null
                 vm.applyBackup(restored).fold({ ctx.toast(ctx.getString(R.string.toast_restored)) },

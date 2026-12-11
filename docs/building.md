@@ -19,6 +19,10 @@ English | [Русский](building.ru.md) · [← Documentation](README.md)
 ## Building from source
 
 You need JDK 17 (as in CI) and the Android SDK (platform 36, build-tools 35.0.0).
+A wrong JDK shows up as a cryptic `java.lang.IllegalArgumentException: <version>` from
+`org.jetbrains.kotlin.com.intellij.util.lang.JavaVersion.parse`: Gradle then runs on a JDK the
+Kotlin plugin cannot read (for example 25). Point `JAVA_HOME` (or `-Dorg.gradle.java.home=…`)
+at JDK 17 and retry.
 
 ```bash
 echo "sdk.dir=$HOME/Android/Sdk" > local.properties

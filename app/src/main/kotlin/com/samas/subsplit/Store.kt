@@ -63,13 +63,28 @@ object Store {
 
     // --------------------------------------------------------------- JSON
 
+    /** Set when load() had to rebuild a corrupted config; the UI takes it once via takeResetNotice(). */
+    var resetNotice = false
+        private set
+
+    /** Read the reset notice and clear it, so the banner shows once per rebuild. */
+    fun takeResetNotice(): Boolean = synchronized(lock) { val v = resetNotice; resetNotice = false; v }
+
     private fun load(ctx: Context): AppConfig {
         val f = file(ctx)
         // A new install gets its own port and a Tasker key, so the exported receiver is not open to every
         // app by default. Existing settings keep theirs: changing them would silently break the user's
         // v2rayNG subscriptions and Tasker tasks.
         val c = if (!f.exists()) AppConfig(serverPort = newServerPort(), taskerKey = newToken())
-            else try { fromJson(JSONObject(f.readText())) } catch (e: Exception) { AppConfig() }
+            else try { fromJson(JSONObject(f.readText())) }
+            catch (e: Exception) {
+                // A corrupted file must not fall back to the fixed default port (18080) and an empty
+                // Tasker key: keep it aside for inspection and rebuild like a new install
+                f.renameTo(File(f.path + ".corrupt"))
+                resetNotice = true
+                android.util.Log.w("subsplit", "config.json is corrupted, rebuilt with a new port and key", e)
+                AppConfig(serverPort = newServerPort(), taskerKey = newToken())
+            }
         if (c.serverToken.length >= 16) return c
         return c.copy(serverToken = newToken()).also { save(ctx, it) }
     }
@@ -78,7 +93,13 @@ object Store {
         val f = file(ctx)
         val tmp = File(f.path + ".tmp")
         tmp.writeText(toJson(c).toString(1))
-        tmp.renameTo(f)
+        // renameTo can fail (full disk, odd permissions); a silent failure would keep the old config
+        // while the UI shows the new one, so fall back to a direct write and log it
+        if (!tmp.renameTo(f)) {
+            android.util.Log.w("subsplit", "could not rename ${tmp.path} to ${f.path}, writing directly")
+            tmp.copyTo(f, overwrite = true)
+            tmp.delete()
+        }
     }
 
     private fun strList(a: JSONArray?) = if (a == null) emptyList() else (0 until a.length()).map { a.getString(it) }

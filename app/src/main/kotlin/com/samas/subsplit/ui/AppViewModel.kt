@@ -33,6 +33,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     val config: StateFlow<AppConfig> = Store.flow(app)
 
+    /** True when a corrupted config was rebuilt; the Lists screen shows a banner until dismissed. */
+    private val _configReset = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val configReset: StateFlow<Boolean> = _configReset
+
     val serverState: StateFlow<com.samas.subsplit.ServerState> = WatchService.state
 
     /**
@@ -133,7 +137,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // after an app update routed.txt may be left over from the old version, so it is rebuilt on start
-    init { rebuildRouted() }
+    init {
+        // Store.flow above already ran load(), so a config rebuilt there as corrupted is announced here
+        if (Store.takeResetNotice()) _configReset.value = true
+        rebuildRouted()
+    }
+
+    fun dismissConfigReset() { _configReset.value = false }
 
     /** Contents of routed.txt (a JSON array of Custom profiles) or null. */
     fun routedJson(): String? = File(File(Store.workDir(ctx), "out"), com.samas.subsplit.core.Group.ROUTED.file)

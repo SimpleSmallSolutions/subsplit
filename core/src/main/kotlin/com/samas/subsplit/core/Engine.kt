@@ -101,7 +101,10 @@ class Engine(
         val seen = HashSet<String>()
         for (src in sources.filter { it.enabled }) {
             checkCancel()
-            val cache = File(cacheDir, src.name.replace(Regex("[^\\w.-]"), "_") + ".txt")
+            // The hash of the full name keeps two sources whose sanitized names collide ("a/b" vs
+            // "a\b") from sharing one cache file; the old cache files simply become unused
+            val cache = File(cacheDir, src.name.replace(Regex("[^\\w.-]"), "_") +
+                "-" + Integer.toUnsignedString(src.name.hashCode(), 16) + ".txt")
             var links: List<String>
             try {
                 if (src.content == null) log(Msg.t("log.fetching", src.name))
@@ -523,6 +526,9 @@ class Engine(
         val tmp = File(workDir, "status.json.tmp")
         tmp.writeText(j.toString())
         Files.move(tmp.toPath(), File(workDir, "status.json").toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+        // A tiny marker with the finish time: the Wi-Fi cooldown in RunWorker reads this instead of
+        // parsing the whole status.json, which holds every checked server
+        File(workDir, "last-finish").writeText(r.finishedAt.toString())
     }
 
     companion object {

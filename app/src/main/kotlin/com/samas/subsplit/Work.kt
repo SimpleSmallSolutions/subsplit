@@ -96,7 +96,12 @@ class RunWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
         if (reason == "wifi_lost") {
             if (Net.isWifi(ctx)) return Result.success()                          // Wi-Fi is back
             // flickering Wi-Fi on the road must not run the check over and over
-            val last = Engine.readStatus(Store.workDir(ctx))?.finishedAt ?: 0
+            val dir = Store.workDir(ctx)
+            // read the tiny finish-time marker; status.json (which holds every checked server) is
+            // only a fallback for an install that has not finished a run since the marker appeared
+            val marker = File(dir, "last-finish")
+            val last = if (marker.exists()) marker.readText().trim().toLongOrNull() ?: 0
+                       else Engine.readStatus(dir)?.finishedAt ?: 0
             if (System.currentTimeMillis() - last < WIFI_COOLDOWN_MS) return Result.success()
         }
         try { setForeground(getForegroundInfo()) } catch (_: Exception) { /* in the background without an FGS it still works */ }
@@ -108,7 +113,8 @@ class RunWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
             val cfg = Store.get(ctx)
             val logF = Store.logFile(ctx)
             val ts = SimpleDateFormat("HH:mm:ss", Locale.ROOT)
-            logF.writeText("")
+            // truncate under the same lock log() uses, so a leftover writer cannot interleave
+            synchronized(logF) { logF.writeText("") }
             fun log(s: String) = synchronized(logF) { logF.appendText("${ts.format(Date())} $s\n") }
             log(ctx.getString(R.string.log_reason, reasonTitle(ctx, reason)))
             if (Net.isVpn(ctx)) log(ctx.getString(R.string.log_vpn_warning))

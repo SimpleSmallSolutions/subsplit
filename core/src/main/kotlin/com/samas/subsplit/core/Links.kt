@@ -214,6 +214,11 @@ object Links {
     fun parse(linkIn: String): ParsedLink {
         var link = linkIn.trim()
         val scheme = link.substringBefore("://").lowercase()
+        // happ://crypt* and v2raytun://crypt* carry an encrypted blob that only the issuing app can
+        // open; say so instead of the generic "unsupported scheme" and point at a regular link
+        if (scheme in setOf("happ", "v2raytun") &&
+            link.substringAfter("://", "").substringBefore('/').startsWith("crypt"))
+            throw Unsupported(Msg.t("unsup.crypt", scheme))
         if (scheme !in SCHEMES) throw Unsupported(Msg.t("unsup.scheme", scheme))
         if (scheme == "vmess") return parseVmess(link)
         if (scheme == "ss" && '@' !in link.substringBefore('#')) {          // ss://BASE64(everything)#name

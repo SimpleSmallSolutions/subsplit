@@ -43,6 +43,22 @@ class LinksTest {
         for (l in bad) assertTrue(l, runCatching { Links.parse(l) }.exceptionOrNull() is Unsupported)
     }
 
+    @Test fun cryptLinksGetTheirOwnMessage() {
+        // happ://crypt* and v2raytun://crypt* carry an encrypted blob only the issuing app can open:
+        // they must get the dedicated message, not the generic "unsupported scheme"
+        for (scheme in listOf("happ", "v2raytun")) {
+            val e = runCatching { Links.parse("$scheme://crypt4/payload") }.exceptionOrNull()
+            assertTrue(scheme, e is Unsupported)
+            val msg = e!!.message.orEmpty()
+            assertEquals(Msg.t("unsup.crypt", scheme), msg)
+            assertTrue("$scheme: $msg", msg != "unsup.crypt")   // the key exists in the language files
+        }
+        // a non-crypt link on the same schemes still gets the generic scheme message
+        val e = runCatching { Links.parse("happ://profile/1") }.exceptionOrNull()
+        assertTrue("$e", e is Unsupported)
+        assertEquals(Msg.t("unsup.scheme", "happ"), e!!.message)
+    }
+
     @Test fun xhttpExtraTolerant() {
         val base = "vless://$u@ex.com:443?type=xhttp&security=tls&sni=ex.com&path=%2Fx&mode=auto"
         // double encoding

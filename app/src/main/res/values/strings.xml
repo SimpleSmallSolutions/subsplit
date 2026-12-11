@@ -137,8 +137,8 @@
     <string name="battery_ok">Battery optimization is off ✓</string>
     <string name="battery_hint">For the service and Tasker to work reliably, turn off battery optimization for Subsplit.</string>
     <string name="btn_battery">Turn off optimization</string>
-    <string name="tasker_key">Key (optional)</string>
-    <string name="tasker_key_hint">If set, commands without the extra key:&lt;key&gt; are ignored, so other apps cannot send them.</string>
+    <string name="tasker_key">Key (required for Tasker)</string>
+    <string name="tasker_key_hint">Commands must carry the extra key:&lt;key&gt; matching this value; commands without it are ignored, so other apps cannot send them.</string>
     <string name="tasker_intent">\"Send Intent\" action: Package com.samas.subsplit, Class com.samas.subsplit.TaskerReceiver, Target: Broadcast Receiver%1$s. Action:</string>
     <string name="tasker_extra_key">, Extra key:&lt;key&gt;</string>
     <string name="tasker_run">run a check</string>
@@ -254,11 +254,15 @@
     <string name="server_failed_other">The server could not start on port %1$d.</string>
     <string name="server_not_running">not running: v2rayNG gets no updates</string>
     <string name="btn_retry">Retry</string>
-    <string name="tasker_key_empty_warn">No key: any app on the phone can start a check or turn the subscription server off.</string>
+    <string name="tasker_key_empty_warn">No key set: every Tasker command is rejected until you create one.</string>
     <string name="btn_generate_key">Generate key</string>
     <string name="settings_unsaved">Unsaved changes</string>
     <string name="field_pass_repeat">Repeat the password</string>
     <string name="pass_mismatch">The passwords do not match.</string>
     <string name="dlg_restore_confirm">Replace the current settings?</string>
     <string name="restore_summary">The file holds %1$d subscriptions and %2$d own servers. Everything currently set up in the app will be replaced by it.</string>
+    <string name="restore_token_warn">The backup carries its own server key: restoring it changes the subscription address — add the addresses to v2rayNG again afterwards.</string>
+    <string name="port_change_hint">Changing the port makes the current subscription addresses stop working — add them to v2rayNG again after saving.</string>
+    <string name="config_reset_warn">The settings file was damaged and the app rebuilt it: subscriptions and own servers were lost, and the server port and Tasker key are new. The damaged file was kept as config.json.corrupt.</string>
+    <string name="btn_got_it">Got it</string>
 </resources>

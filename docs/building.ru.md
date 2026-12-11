@@ -19,6 +19,10 @@
 ## Сборка из исходников
 
 Нужны JDK 17 (как в CI) и Android SDK (platform 36, build-tools 35.0.0).
+Неподходящий JDK выглядит как непонятная ошибка `java.lang.IllegalArgumentException: <версия>`
+из `org.jetbrains.kotlin.com.intellij.util.lang.JavaVersion.parse`: Gradle работает на версии,
+которую плагин Kotlin не умеет читать (например, 25). Укажите в `JAVA_HOME` (или
+`-Dorg.gradle.java.home=…`) JDK 17 и повторите сборку.
 
 ```bash
 echo "sdk.dir=$HOME/Android/Sdk" > local.properties
