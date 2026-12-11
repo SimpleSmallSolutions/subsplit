@@ -45,13 +45,18 @@ archive against the SHA-256 recorded there, not only against the `.dgst` file of
 `scripts/fetch-xray.sh v<version>`, test the build, then copy the printed hashes and the version
 into the script.
 
-Build in GitHub Actions: `.github/workflows/build.yml`. Every push to `main` and every pull request
-runs the tests, a debug build and lint, and uploads the debug APK. A signed release is built only
-for a `v*` tag, in a separate `release` job tied to the `release` environment, and only if the
-secrets `KEYSTORE_B64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` are set. Keep those
-secrets in the `release` environment and add a protection rule there (a required reviewer, tags
-only), so that a push to a branch cannot produce an APK signed with the release key. Actions are
-pinned to commit hashes.
+GitHub Actions uses `.github/workflows/build.yml`. Every push to `main` and every pull request
+runs the tests, a debug build and lint, and uploads the debug APK. Actions are pinned to commit
+hashes.
+
+The separate `release` job builds a signed APK for tags matching `v*` when all four signing
+secrets are configured. Its settings are under **Settings → Environments → release**.
+
+- **Environment secrets** holds `KEYSTORE_B64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and
+  `KEY_PASSWORD`. Store these four secrets only in the `release` environment.
+- Under **Deployment branches and tags**, choose **Selected branches and tags** and add a **Tag**
+  rule for `v*`. Keep the list of branch rules empty.
+- Leave **Required reviewers** disabled. The job runs without manual approval.
 
 Renaming the GitHub owner does not require a new signing key. Existing certificate
 owner fields may retain the old name: changing the certificate breaks update
