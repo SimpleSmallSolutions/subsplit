@@ -15,8 +15,9 @@ A check can start on a schedule, after a Wi-Fi loss, or on a command from Tasker
   - `com.samas.subsplit.action.RUN`: run a check;
   - `com.samas.subsplit.action.SERVER_START` / `SERVER_STOP`: the subscription server.
 
-  If a Tasker key is set in the settings, add the extra `key:<key>`. For RUN you can pass
-  `request_id:<anything>`; it comes back in the events.
+  Add the extra `key:<key>`: since 0.12.0 a command without the right key is rejected, and with no
+  key set in the app every command is rejected too. For RUN you can pass `request_id:<anything>`;
+  it comes back in the events.
   When a check starts, `com.samas.subsplit.action.STARTED` is broadcast (`%reason %request_id`);
   when it ends, `com.samas.subsplit.action.DONE` with the variables `%success %error %working %checked
   %reason %request_id %lists %finished` and a counter per list: `%list_ru %list_world %list_bridge

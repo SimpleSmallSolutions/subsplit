@@ -14,7 +14,7 @@ The exchange goes both ways through broadcast intents:
 
 ## Commands
 
-There are three commands; only RUN gets a reply. The extras are optional everywhere, but `key` becomes mandatory once a Tasker key is set in the settings.
+There are three commands; only RUN gets a reply. `key` is mandatory everywhere: since 0.12.0 a command without the right key is rejected, and with no key set in the app every command is rejected. The other extras are optional.
 
 | Action | What it does | Extras | Reply |
 | --- | --- | --- | --- |
@@ -22,7 +22,7 @@ There are three commands; only RUN gets a reply. The extras are optional everywh
 | `com.samas.subsplit.action.SERVER_START` | Turns the subscription server on 127.0.0.1 on | `key` | none |
 | `com.samas.subsplit.action.SERVER_STOP` | Turns the subscription server off | `key` | none |
 
-- `key` is the key from Settings → Tasker. If it is set, a command without it or with a wrong key is silently ignored.
+- `key` is the key from Settings → Tasker. A command without it or with a wrong key is rejected and logged (`adb logcat -s subsplit`); while the app key is empty every command is rejected as well.
 - `request_id` is any value (text or a number). It comes back in `STARTED` and `DONE`, which lets you tell the reply to your own command from scheduled checks.
 - SERVER\_START and SERVER\_STOP change the setting for good, like the "Subscription server" switch on the main screen. While the server is off, v2rayNG cannot update the Subsplit subscriptions.
 
@@ -35,7 +35,7 @@ A command is the **System → Send Intent** action. The important part is to fil
 | Action | `com.samas.subsplit.action.RUN` (or `SERVER_START`, `SERVER_STOP`) |
 | Cat | None |
 | Mime Type, Data | empty |
-| Extra | `key:your_key`, only if a key is set in Subsplit |
+| Extra | `key:your_key` — required |
 | Extra (second) | `request_id:%TIMEMS`, optional, for RUN |
 | Package | `com.samas.subsplit` |
 | Class | `com.samas.subsplit.TaskerReceiver` |
@@ -43,7 +43,7 @@ A command is the **System → Send Intent** action. The important part is to fil
 
 - An extra is written as `name:value` with a colon. Tasker sends numbers and `true`/`false` not as a string but as a number or a boolean; Subsplit 0.6.1 accepts any type.
 - `%TIMEMS` is a built-in Tasker variable with the current time in milliseconds: a handy unique `request_id`.
-- The key is set in Settings → Tasker → "Key" and saved with the "Save" button in the bar that appears at the bottom; "Generate key" fills in a random one. A new install already has a key. 12–16 random characters are enough.
+- The key is set in Settings → Tasker → "Key" and saved with the "Save" button in the bar that appears at the bottom; "Generate key" fills in a random one. A new install already has a key; an upgrade keeps the old one, and while it is empty every command is rejected. 12–16 random characters are enough.
 - After installing or updating Subsplit you have to open it at least once: until then Android does not deliver intents to it.
 
 To test, press ▶ in the action editor. The "Checking servers…" notification should appear, and the Subsplit log should show "start reason: Tasker".
@@ -168,7 +168,7 @@ Reading a list from Termux: `curl -s http://127.0.0.1:<port>/<key>/world.txt | b
 
 **Security**
 
-- The command receiver is open to all apps, otherwise Tasker could not see it. Set a key, and other apps will not be able to start checks or turn the server off.
+- The command receiver is open to all apps, otherwise Tasker could not see it. Since 0.12.0 commands without the right key are rejected, so other apps cannot start checks or turn the server off; while the key is empty nothing gets through at all.
 - The STARTED and DONE events are also visible to any app. They carry only numbers and the error text: no links, keys or server addresses.
 - The address of the local server and the Tasker key are secrets. When you export a Tasker project or publish it to TaskerNet they end up in the file; remove them before sharing.
 - After "Change the key" for the server, update `%SubsplitUrl` in Tasker; after changing the Tasker key, update the `key` extra in every Send Intent.
@@ -180,7 +180,7 @@ The first place to look is the log on the Subsplit main screen: if it shows "sta
 | Symptom | Likely cause | What to do |
 | --- | --- | --- |
 | Nothing happens on RUN | Package, Class or Target is not filled in | Fill in all three fields |
-| Nothing happens on RUN, the fields are fine | A Tasker key is set, and the `key` extra is missing or wrong | Check `key:…`; `adb logcat -s subsplit` shows the rejection |
+| Nothing happens on RUN, the fields are fine | The `key` extra is missing or wrong, or the app key is empty | Check `key:…`; `adb logcat -s subsplit` shows the rejection |
 | Nothing happens right after an update | Android keeps the app "stopped" | Open Subsplit once |
 | The check runs, the DONE profile does not fire | A typo in the Action, or Cat/Scheme/Mime are filled in | Only the Action in Intent Received, the rest empty |
 | `%list_ge` is shown instead of a number | There is no such list: the country is not set, or there is no bridge | An `Is Set` condition before the comparison |

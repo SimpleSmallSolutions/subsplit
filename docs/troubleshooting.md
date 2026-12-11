@@ -9,9 +9,11 @@ Start with the log: Lists tab → "Log". It says what was downloaded, what was s
 | Symptom | Likely cause | What to do |
 | --- | --- | --- |
 | The app closes right after start | Version 0.10.0, which crashed on every device | Install 0.10.1 or later |
+| The settings reset themselves, with a notice about a damaged file | `config.json` could not be read; the app rebuilt it and kept the damaged copy as `config.json.corrupt` | Restore your settings from a backup; the server port and Tasker key are new, so set up v2rayNG and Tasker again |
 | A warning that traffic goes through the VPN; latencies look wrong | Subsplit is not excluded from the VPN | v2rayNG → Per-app proxy → Bypass mode → tick Subsplit |
 | "no server answered", the lists are left untouched | No network, or the VPN wraps the check | Check the network; exclude Subsplit from the VPN |
 | A subscription fails to load or contains only "app not supported" placeholders | The URL is outdated, the provider checks User-Agent, or it requires device registration | Check the URL, choose a compatible User-Agent and enable HWID if required. See [source setup](install.md#if-a-subscription-does-not-load) |
+| A pasted or shared link is reported as an "encrypted link" | It is a `…://crypt…` encrypted link; only the issuing app can open it | Ask the provider for a regular https subscription link |
 | "the response is in Clash format" | The provider returned a Clash config for this User-Agent | Choose another User-Agent |
 | Some servers are skipped | Unsupported on purpose: kcp, shadowsocks with a plugin, hysteria2 with obfs, TLS without certificate verification, VLESS without encryption | Nothing; see [Limitations](lists.md#limitations) |
 | The `bridge` list is empty | No servers match, or the home country network list could not be loaded | Check the log and the network list URL in Settings |

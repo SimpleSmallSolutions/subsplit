@@ -14,8 +14,9 @@
   - `com.samas.subsplit.action.RUN` — проверить;
   - `com.samas.subsplit.action.SERVER_START` / `SERVER_STOP` — сервер подписок.
 
-  Если в настройках задан ключ Tasker, добавьте Extra `key:<ключ>`. Для RUN можно передать
-  `request_id:<что угодно>` — он вернётся в событиях.
+  Добавьте Extra `key:<ключ>`: с 0.12.0 команда без подходящего ключа отклоняется, а если ключ в
+  приложении не задан, отклоняются все команды. Для RUN можно передать `request_id:<что угодно>` —
+  он вернётся в событиях.
   В начале проверки рассылается `com.samas.subsplit.action.STARTED` (`%reason %request_id`),
   по окончании — `com.samas.subsplit.action.DONE` с переменными `%success %error %working %checked
   %reason %request_id %lists %finished` и по счётчику на список: `%list_ru %list_world %list_bridge
